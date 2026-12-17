@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MJ FITNESS CLUB BAYTU - Owner Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0b0f19; }
+    .btn-gold:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- PIN LOGIN SCREEN -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-[#0b0f19] flex items-center justify-center p-4">
+    <div class="card w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-black text-2xl">
+        MJ
+      </div>
+      <h1 class="text-lg font-extrabold tracking-wide text-amber-400">MJ FITNESS CLUB</h1>
+      <p class="text-xs text-slate-400 mb-5">BAYTU • Owner Dashboard</p>
+
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4-Digit PIN"
+        class="w-full text-center tracking-[0.5em] text-xl font-bold bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 mb-3 focus:outline-none focus:border-amber-500" />
+      <p id="pinError" class="text-xs text-red-400 mb-3 hidden">Galat PIN! Default PIN: 1234</p>
+      <button onclick="checkPin()" class="btn-gold w-full font-bold py-3 rounded-xl">Unlock Dashboard</button>
+      <p class="text-[11px] text-slate-500 mt-3">Default PIN: 1234 (Settings se change karein)</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app" class="hidden max-w-lg mx-auto">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-base font-extrabold text-amber-400 leading-tight">MJ FITNESS CLUB</h1>
+        <p class="text-[11px] text-slate-400">BAYTU • Member Manager</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSettings()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg">
+          ⚙️ Settings
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 space-y-4">
+      <!-- STATS GRID -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card rounded-xl p-3.5">
+          <p class="text-[11px] text-slate-400">Total Members</p>
+          <p id="statTotal" class="text-2xl font-extrabold text-white mt-0.5">0</p>
+        </div>
+        <div class="card rounded-xl p-3.5 border-emerald-500/30">
+          <p class="text-[11px] text-emerald-400">Active</p>
+          <p id="statActive" class="text-2xl font-extrabold text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="card rounded-xl p-3.5 border-amber-500/30">
+          <p class="text-[11px] text-amber-400">Expiring Soon</p>
+          <p id="statExpiring" class="text-2xl font-extrabold text-amber-400 mt-0.5">0</p>
+        </div>
+        <div class="card rounded-xl p-3.5 border-red-500/30">
+          <p class="text-[11px] text-red-400">Expired</p>
+          <p id="statExpired" class="text-2xl font-extrabold text-red-400 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- SEARCH & FILTER -->
+      <div class="space-y-2.5">
+        <input id="searchInput" oninput="renderMembers()" type="text" placeholder="🔍 Naam ya phone number search karein..."
+          class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="setFilter('all')" id="flt-all" class="flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 whitespace-nowrap">All</button>
+          <button onclick="setFilter('active')" id="flt-active" class="flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Active</button>
+          <button onclick="setFilter('expiring')" id="flt-expiring" class="flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Expiring Soon</button>
+          <button onclick="setFilter('expired')" id="flt-expired" class="flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap">Expired</button>
+        </div>
+      </div>
+
+      <!-- MEMBER LIST -->
+      <div id="memberList" class="space-y-3"></div>
+    </main>
+
+    <!-- FLOATING ADD BUTTON -->
+    <button onclick="openAddModal()" class="btn-gold fixed bottom-5 right-5 shadow-xl shadow-amber-500/20 font-extrabold px-5 py-3.5 rounded-full text-sm flex items-center gap-2 z-30">
+      ＋ Add Member
+    </button>
+  </div>
+
+  <!-- ADD / EDIT MEMBER MODAL -->
+  <div id="memberModal" class="fixed inset-0 z-40 bg-black/75 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3.5">
+      <div class="flex justify-between items-center">
+        <h2 id="modalTitle" class="text-base font-bold text-amber-400">Naya Member Add Karein</h2>
+        <button onclick="closeModal('memberModal')" class="text-slate-400 text-xl leading-none">&times;</button>
+      </div>
+      <input type="hidden" id="editId" />
+      <div>
+        <label class="text-xs text-slate-400">Member ka Naam *</label>
+        <input id="mName" type="text" placeholder="e.g., Rahul Sharma" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">WhatsApp Number (10 digits) *</label>
+        <input id="mPhone" type="tel" maxlength="10" placeholder="e.g., 9876543210" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400">Plan</label>
+          <select id="mPlan" onchange="autoFee()" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm">
+            <option value="1">1 Month</option>
+            <option value="3">3 Months</option>
+            <option value="6">6 Months</option>
+            <option value="12">12 Months</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Fees (₹)</label>
+          <input id="mFees" type="number" placeholder="800" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">Joining Date</label>
+        <input id="mJoin" type="date" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm" />
+      </div>
+      <button onclick="saveMember()" class="btn-gold w-full font-bold py-3 rounded-xl mt-2">Save Member</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS & BACKUP MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-40 bg-black/75 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold text-amber-400">Settings & Backup</h2>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 text-xl leading-none">&times;</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400">New Owner PIN</label>
+          <input id="setPin" type="text" maxlength="4" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Alert Days Before</label>
+          <input id="setAlertDays" type="number" min="1" max="15" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">UPI ID (Optional - Reminder mein dikhega)</label>
+        <input id="setUpi" type="text" placeholder="e.g., mjfitness@ybl" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <button onclick="saveSettings()" class="btn-gold w-full font-bold py-2.5 rounded-xl text-sm">Save Settings</button>
+
+      <div class="border-t border-slate-800 pt-3 space-y-2">
+        <p class="text-xs text-slate-400 font-semibold">Data Backup (Phone change karne par kaam aayega)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportBackup()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2 rounded-xl text-xs font-semibold">
+            ⬇️ Download Backup
+          </button>
+          <label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2 rounded-xl text-xs font-semibold text-center cursor-pointer">
+            ⬆️ Restore Backup
+            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GYM_NAME = "MJ FITNESS CLUB BAYTU";
+    const STORAGE_KEY = "mj_fitness_baytu_members";
+    const SETTINGS_KEY = "mj_fitness_baytu_settings";
+    const DEFAULT_FEES = { "1": 800, "3": 2100, "6": 3800, "12": 7000 };
+
+    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
+      pin: "1234",
+      alertDays: 3,
+      upi: ""
+    };
+
+    let members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
+      { id: "m1", name: "Rahul Sharma", phone: "9876543210", plan: 1, fees: 800, joinDate: getOffsetDate(-20), expiryDate: getOffsetDate(10) },
+      { id: "m2", name: "Vikas Choudhary", phone: "9829012345", plan: 3, fees: 2100, joinDate: getOffsetDate(-88), expiryDate: getOffsetDate(2) },
+      { id: "m3", name: "Suresh Jangid", phone: "9988776655", plan: 1, fees: 800, joinDate: getOffsetDate(-35), expiryDate: getOffsetDate(-5) }
+    ];
+
+    let currentFilter = "all";
+
+    function getOffsetDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split("T")[0];
+    }
+
+    function addMonths(dateStr, months) {
+      const d = new Date(dateStr + "T00:00:00");
+      d.setMonth(d.getMonth() + Number(months));
+      return d.toISOString().split("T")[0];
+    }
+
+    function daysLeft(expiryStr) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const exp = new Date(expiryStr + "T00:00:00");
+      return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getStatus(expiryStr) {
+      const left = daysLeft(expiryStr);
+      if (left < 0) return { key: "expired", label: `Expired (${Math.abs(left)}d ago)`, cls: "bg-red-500/15 text-red-400 border-red-500/30" };
+      if (left <= settings.alertDays) return { key: "expiring", label: left === 0 ? "Expires Today" : `${left} days left`, cls: "bg-amber-500/15 text-amber-400 border-amber-500/30" };
+      return { key: "active", label: `Active (${left}d left)`, cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
+    }
+
+    function checkPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === settings.pin) {
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+        renderMembers();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll(".flt-btn").forEach(b => {
+        b.className = "flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 whitespace-nowrap";
+      });
+      document.getElementById("flt-" + f).className = "flt-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-500 text-slate-950 whitespace-nowrap";
+      renderMembers();
+    }
+
+    function renderMembers() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      const listEl = document.getElementById("memberList");
+
+      let cActive = 0, cExpiring = 0, cExpired = 0;
+      members.forEach(m => {
+        const s = getStatus(m.expiryDate).key;
+        if (s === "active") cActive++;
+        else if (s === "expiring") cExpiring++;
+        else cExpired++;
+      });
+
+      document.getElementById("statTotal").textContent = members.length;
+      document.getElementById("statActive").textContent = cActive;
+      document.getElementById("statExpiring").textContent = cExpiring;
+      document.getElementById("statExpired").textContent = cExpired;
+
+      const filtered = members.filter(m => {
+        const matchQ = m.name.toLowerCase().includes(q) || m.phone.includes(q);
+        const matchF = currentFilter === "all" || getStatus(m.expiryDate).key === currentFilter;
+        return matchQ && matchF;
+      }).sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">Koi member nahi mila.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(m => {
+        const st = getStatus(m.expiryDate);
+        const upiText = settings.upi ? `\nUPI ID: ${settings.upi}` : "";
+        const msg = `Namaste ${m.name} ji, *${GYM_NAME}* se message hai.\n\nAapki gym membership *${m.expiryDate}* ko ${st.key === "expired" ? "khatam ho chuki hai" : "khatam hone wali hai"}.\nKripya ₹${m.fees} fees jama karwa kar renew karwayein.${upiText}\n\nDhanyawad! 💪`;
+        const waUrl = `https://wa.me/91${m.phone}?text=${encodeURIComponent(msg)}`;
+
+        return `
+          <div class="card rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-white text-base">${m.name}</h3>
+                <p class="text-xs text-slate-400">📞 ${m.phone} • ${m.plan} Month (₹${m.fees})</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Expiry: <span class="text-slate-300 font-medium">${m.expiryDate}</span></p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border whitespace-nowrap ${st.cls}">
+                ${st.label}
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl text-center">
+                WhatsApp
+              </a>
+              <button onclick="renewMember('${m.id}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold py-2 rounded-xl">
+                + Renew
+              </button>
+              <div class="flex gap-1.5">
+                <button onclick="editMember('${m.id}')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-xl">✏️</button>
+                <button onclick="deleteMember('${m.id}')" class="flex-1 bg-slate-800 hover:bg-red-900/50 text-red-400 text-xs py-2 rounded-xl">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddModal() {
+      document.getElementById("modalTitle").textContent = "Naya Member Add Karein";
+      document.getElementById("editId").value = "";
+      document.getElementById("mName").value = "";
+      document.getElementById("mPhone").value = "";
+      document.getElementById("mPlan").value = "1";
+      document.getElementById("mFees").value = DEFAULT_FEES["1"];
+      document.getElementById("mJoin").value = getOffsetDate(0);
+      showModal("memberModal");
+    }
+
+    function autoFee() {
+      const p = document.getElementById("mPlan").value;
+      document.getElementById("mFees").value = DEFAULT_FEES[p] || 800;
+    }
+
+    function saveMember() {
+      const id = document.getElementById("editId").value;
+      const name = document.getElementById("mName").value.trim();
+      const phone = document.getElementById("mPhone").value.trim();
+      const plan = Number(document.getElementById("mPlan").value);
+      const fees = Number(document.getElementById("mFees").value) || 0;
+      const joinDate = document.getElementById("mJoin").value || getOffsetDate(0);
+
+      if (!name || phone.length < 10) {
+        alert("Kripya sahi naam aur 10-digit WhatsApp number daalein.");
+        return;
+      }
+
+      const expiryDate = addMonths(joinDate, plan);
+
+      if (id) {
+        const idx = members.findIndex(m => m.id === id);
+        if (idx > -1) members[idx] = { ...members[idx], name, phone, plan, fees, joinDate, expiryDate };
+      } else {
+        members.push({ id: "m" + Date.now(), name, phone, plan, fees, joinDate, expiryDate });
+      }
+      persist();
+      closeModal("memberModal");
+      renderMembers();
+    }
+
+    function editMember(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("modalTitle").textContent = "Member Edit Karein";
+      document.getElementById("editId").value = m.id;
+      document.getElementById("mName").value = m.name;
+      document.getElementById("mPhone").value = m.phone;
+      document.getElementById("mPlan").value = String(m.plan);
+      document.getElementById("mFees").value = m.fees;
+      document.getElementById("mJoin").value = m.joinDate;
+      showModal("memberModal");
+    }
+
+    function renewMember(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      if (!confirm(`${m.name} ki membership +${m.plan} Month renew karein?`)) return;
+      const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : getOffsetDate(0);
+      m.expiryDate = addMonths(base, m.plan);
+      persist();
+      renderMembers();
+    }
+
+    function deleteMember(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      if (!confirm(`${m.name} ko list se delete karein?`)) return;
+      members = members.filter(x => x.id !== id);
+      persist();
+      renderMembers();
+    }
+
+    function openSettings() {
+      document.getElementById("setPin").value = settings.pin;
+      document.getElementById("setAlertDays").value = settings.alertDays;
+      document.getElementById("setUpi").value = settings.upi || "";
+      showModal("settingsModal");
+    }
+
+    function saveSettings() {
+      const pin = document.getElementById("setPin").value.trim();
+      if (pin.length !== 4) { alert("PIN 4 digit ka hona chahiye."); return; }
+      settings.pin = pin;
+      settings.alertDays = Number(document.getElementById("setAlertDays").value) || 3;
+      settings.upi = document.getElementById("setUpi").value.trim();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      closeModal("settingsModal");
+      renderMembers();
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify({ members, settings }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `mj-fitness-baytu-backup-${getOffsetDate(0)}.json`;
+      a.click();
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.members)) {
+            members = data.members;
+            if (data.settings) settings = data.settings;
+            persist();
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            renderMembers();
+            alert("Backup successfully restore ho gaya!");
+            closeModal("settingsModal");
+          }
+        } catch {
+          alert("Invalid backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+    }
+
+    function showModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+  </script>
+</body>
+</html>
