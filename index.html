@@ -3,26 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MJ FITNESS CLUB BAYTU - Owner Dashboard</title>
+  <title>MJ FITNESS CLUB BAYTU - Live Gym & Attendance</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: #111827; border: 1px solid #1f2937; }
     .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0b0f19; }
     .btn-gold:active { transform: scale(0.98); }
+    @media print {
+      body * { visibility: hidden; }
+      #qrPrintArea, #qrPrintArea * { visibility: visible; }
+      #qrPrintArea {
+        position: fixed; inset: 0; background: white !important; color: black !important;
+        display: flex !important; flex-direction: column; align-items: center; justify-content: center;
+        padding: 24px; z-index: 9999;
+      }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen pb-24">
 
-  <!-- PIN LOGIN SCREEN -->
+  <!-- MEMBER QR CHECK-IN MODE (?checkin=1) -->
+  <div id="checkinMode" class="hidden min-h-screen max-w-md mx-auto p-4 flex flex-col justify-center">
+    <div class="card rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-black text-2xl">MJ</div>
+      <div>
+        <h1 class="text-xl font-extrabold text-amber-400">MJ FITNESS CLUB BAYTU</h1>
+        <p class="text-xs text-slate-400 mt-1">Daily Gate Attendance • Live Sync</p>
+      </div>
+      <div id="ciStatus" class="text-[11px] text-slate-400">Members load ho rahe hain...</div>
+      <input id="ciSearch" oninput="renderCheckinSuggestions()" type="text" placeholder="Apna naam type karein..."
+        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500" />
+      <div id="ciResults" class="space-y-2 text-left max-h-60 overflow-y-auto"></div>
+      <div id="ciFeedback" class="hidden rounded-xl p-3.5 text-sm font-semibold"></div>
+    </div>
+  </div>
+
+  <!-- PIN LOGIN SCREEN (Owner) -->
   <div id="loginScreen" class="fixed inset-0 z-50 bg-[#0b0f19] flex items-center justify-center p-4">
     <div class="card w-full max-w-xs rounded-2xl p-6 text-center shadow-2xl">
-      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-black text-2xl">
-        MJ
-      </div>
+      <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 font-black text-2xl">MJ</div>
       <h1 class="text-lg font-extrabold tracking-wide text-amber-400">MJ FITNESS CLUB</h1>
-      <p class="text-xs text-slate-400 mb-5">BAYTU • Owner Dashboard</p>
-
+      <p class="text-xs text-slate-400 mb-5">BAYTU • Owner Dashboard (Live)</p>
       <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Enter 4-Digit PIN"
         class="w-full text-center tracking-[0.5em] text-xl font-bold bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 mb-3 focus:outline-none focus:border-amber-500" />
       <p id="pinError" class="text-xs text-red-400 mb-3 hidden">Galat PIN! Default PIN: 1234</p>
@@ -31,23 +54,21 @@
     </div>
   </div>
 
-  <!-- MAIN APP -->
+  <!-- MAIN OWNER APP -->
   <div id="app" class="hidden max-w-lg mx-auto">
-    <!-- HEADER -->
     <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
       <div>
         <h1 class="text-base font-extrabold text-amber-400 leading-tight">MJ FITNESS CLUB</h1>
-        <p class="text-[11px] text-slate-400">BAYTU • Member Manager</p>
+        <p id="headerSub" class="text-[11px] text-slate-400">BAYTU • <span id="syncDot" class="text-emerald-400">● Live</span></p>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openSettings()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg">
-          ⚙️ Settings
-        </button>
+        <button onclick="loadFromCloud(true)" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg" title="Refresh">🔄</button>
+        <button onclick="openSettings()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg">⚙️ Settings</button>
       </div>
     </header>
 
-    <main class="p-4 space-y-4">
-      <!-- STATS GRID -->
+    <!-- TAB 1: MEMBERS -->
+    <main id="tabMembers" class="p-4 space-y-4">
       <div class="grid grid-cols-2 gap-3">
         <div class="card rounded-xl p-3.5">
           <p class="text-[11px] text-slate-400">Total Members</p>
@@ -67,7 +88,6 @@
         </div>
       </div>
 
-      <!-- SEARCH & FILTER -->
       <div class="space-y-2.5">
         <input id="searchInput" oninput="renderMembers()" type="text" placeholder="🔍 Naam ya phone number search karein..."
           class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
@@ -79,14 +99,56 @@
         </div>
       </div>
 
-      <!-- MEMBER LIST -->
       <div id="memberList" class="space-y-3"></div>
     </main>
 
-    <!-- FLOATING ADD BUTTON -->
-    <button onclick="openAddModal()" class="btn-gold fixed bottom-5 right-5 shadow-xl shadow-amber-500/20 font-extrabold px-5 py-3.5 rounded-full text-sm flex items-center gap-2 z-30">
+    <!-- TAB 2: ATTENDANCE -->
+    <main id="tabAttendance" class="hidden p-4 space-y-4">
+      <div class="card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] text-slate-400">Aaj ki Date (Live)</p>
+          <p id="attTodayDate" class="text-sm font-bold text-white"></p>
+          <p class="text-xs text-emerald-400 mt-1">Present: <span id="attPresentCount" class="font-bold">0</span> / <span id="attTotalCount">0</span></p>
+        </div>
+        <button onclick="openQrModal()" class="btn-gold text-xs font-extrabold px-4 py-2.5 rounded-xl whitespace-nowrap">
+          🖨️ Gate QR Print
+        </button>
+      </div>
+
+      <input id="attSearch" oninput="renderAttendance()" type="text" placeholder="🔍 Attendance mein naam search karein..."
+        class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+
+      <div id="attendanceList" class="space-y-2.5"></div>
+    </main>
+
+    <button id="fabAdd" onclick="openAddModal()" class="btn-gold fixed bottom-20 right-5 shadow-xl shadow-amber-500/20 font-extrabold px-5 py-3 rounded-full text-sm flex items-center gap-2 z-30">
       ＋ Add Member
     </button>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-t border-slate-800">
+      <div class="max-w-lg mx-auto grid grid-cols-2">
+        <button onclick="switchTab('members')" id="navMembers" class="py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400">👥 Members</button>
+        <button onclick="switchTab('attendance')" id="navAttendance" class="py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent">📋 Attendance</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- PRINTABLE GATE QR MODAL -->
+  <div id="qrModal" class="fixed inset-0 z-50 bg-black/80 hidden items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center no-print">
+        <h2 class="text-base font-bold text-amber-400">Gate Attendance QR</h2>
+        <button onclick="closeModal('qrModal')" class="text-slate-400 text-xl leading-none">&times;</button>
+      </div>
+      <div id="qrPrintArea" class="bg-white text-slate-900 rounded-2xl p-6 text-center space-y-3">
+        <h2 class="text-xl font-black tracking-wide">MJ FITNESS CLUB</h2>
+        <p class="text-xs font-bold uppercase tracking-widest text-amber-600">BAYTU</p>
+        <img id="qrImage" src="" alt="Attendance QR Code" class="w-52 h-52 mx-auto border-4 border-slate-900 rounded-xl p-2 bg-white" />
+        <p class="text-sm font-bold text-slate-800">Scan karke aaj ki Attendance lagayein</p>
+        <p id="qrLinkText" class="text-[10px] text-slate-500 break-all"></p>
+      </div>
+      <button onclick="window.print()" class="btn-gold w-full font-extrabold py-3 rounded-xl no-print">🖨️ Print / Save PDF</button>
+    </div>
   </div>
 
   <!-- ADD / EDIT MEMBER MODAL -->
@@ -128,7 +190,7 @@
     </div>
   </div>
 
-  <!-- SETTINGS & BACKUP MODAL -->
+  <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="fixed inset-0 z-40 bg-black/75 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-center">
@@ -146,69 +208,152 @@
         </div>
       </div>
       <div>
-        <label class="text-xs text-slate-400">UPI ID (Optional - Reminder mein dikhega)</label>
+        <label class="text-xs text-slate-400">UPI ID (Optional)</label>
         <input id="setUpi" type="text" placeholder="e.g., mjfitness@ybl" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" />
       </div>
       <button onclick="saveSettings()" class="btn-gold w-full font-bold py-2.5 rounded-xl text-sm">Save Settings</button>
-
-      <div class="border-t border-slate-800 pt-3 space-y-2">
-        <p class="text-xs text-slate-400 font-semibold">Data Backup (Phone change karne par kaam aayega)</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="exportBackup()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2 rounded-xl text-xs font-semibold">
-            ⬇️ Download Backup
-          </button>
-          <label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2 rounded-xl text-xs font-semibold text-center cursor-pointer">
-            ⬆️ Restore Backup
-            <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
-          </label>
-        </div>
+      <div class="border-t border-slate-800 pt-3">
+        <button onclick="exportBackup()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2.5 rounded-xl text-xs font-semibold">⬇️ Download Live Backup (JSON)</button>
       </div>
     </div>
   </div>
 
   <script>
     const GYM_NAME = "MJ FITNESS CLUB BAYTU";
-    const STORAGE_KEY = "mj_fitness_baytu_members";
-    const SETTINGS_KEY = "mj_fitness_baytu_settings";
+    const DB_URL = "https://mj-fitness-baytu-31032-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DEFAULT_FEES = { "1": 800, "3": 2100, "6": 3800, "12": 7000 };
 
-    let settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {
-      pin: "1234",
-      alertDays: 3,
-      upi: ""
-    };
-
-    let members = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [
-      { id: "m1", name: "Rahul Sharma", phone: "9876543210", plan: 1, fees: 800, joinDate: getOffsetDate(-20), expiryDate: getOffsetDate(10) },
-      { id: "m2", name: "Vikas Choudhary", phone: "9829012345", plan: 3, fees: 2100, joinDate: getOffsetDate(-88), expiryDate: getOffsetDate(2) },
-      { id: "m3", name: "Suresh Jangid", phone: "9988776655", plan: 1, fees: 800, joinDate: getOffsetDate(-35), expiryDate: getOffsetDate(-5) }
-    ];
-
+    let settings = { pin: "1234", alertDays: 3, upi: "" };
+    let members = [];
+    let attendance = {};
     let currentFilter = "all";
+    const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
-    function getOffsetDate(days) {
-      const d = new Date();
-      d.setDate(d.getDate() + days);
-      return d.toISOString().split("T")[0];
-    }
-
+    function getToday() { return new Date().toISOString().split("T")[0]; }
+    function getTimeNow() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function addMonths(dateStr, months) {
-      const d = new Date(dateStr + "T00:00:00");
-      d.setMonth(d.getMonth() + Number(months));
-      return d.toISOString().split("T")[0];
+      const d = new Date(dateStr + "T00:00:00"); d.setMonth(d.getMonth() + Number(months)); return d.toISOString().split("T")[0];
     }
-
     function daysLeft(expiryStr) {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const exp = new Date(expiryStr + "T00:00:00");
       return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
     }
-
     function getStatus(expiryStr) {
       const left = daysLeft(expiryStr);
       if (left < 0) return { key: "expired", label: `Expired (${Math.abs(left)}d ago)`, cls: "bg-red-500/15 text-red-400 border-red-500/30" };
       if (left <= settings.alertDays) return { key: "expiring", label: left === 0 ? "Expires Today" : `${left} days left`, cls: "bg-amber-500/15 text-amber-400 border-amber-500/30" };
       return { key: "active", label: `Active (${left}d left)`, cls: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" };
+    }
+    function getMemberTotalAttendance(memberId) {
+      let count = 0;
+      for (const date in attendance) {
+        if (attendance[date] && attendance[date][memberId]) count++;
+      }
+      return count;
+    }
+
+    async function loadFromCloud(showAlert = false) {
+      try {
+        const res = await fetch(`${DB_URL}/.json`);
+        const data = await res.json();
+        if (data) {
+          members = data.members ? Object.values(data.members) : [];
+          attendance = data.attendance || {};
+          if (data.settings) settings = { ...settings, ...data.settings };
+        }
+        const dot = document.getElementById("syncDot");
+        if (dot) dot.textContent = "● Live";
+        const ciStatus = document.getElementById("ciStatus");
+        if (ciStatus) ciStatus.textContent = `${members.length} members loaded`;
+        renderMembers();
+        renderAttendance();
+        if (showAlert) alert("Live data refresh ho gaya!");
+      } catch (err) {
+        const dot = document.getElementById("syncDot");
+        if (dot) { dot.textContent = "● Offline"; dot.className = "text-red-400"; }
+        const ciStatus = document.getElementById("ciStatus");
+        if (ciStatus) ciStatus.textContent = "Network error! Refresh karein.";
+      }
+    }
+
+    async function saveMemberToCloud(member) {
+      await fetch(`${DB_URL}/members/${member.id}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(member)
+      });
+    }
+
+    async function deleteMemberFromCloud(id) {
+      await fetch(`${DB_URL}/members/${id}.json`, { method: "DELETE" });
+    }
+
+    async function saveAttendanceToCloud(date, memberId, timeVal) {
+      if (timeVal === null) {
+        await fetch(`${DB_URL}/attendance/${date}/${memberId}.json`, { method: "DELETE" });
+      } else {
+        await fetch(`${DB_URL}/attendance/${date}/${memberId}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(timeVal)
+        });
+      }
+    }
+
+    async function saveSettingsToCloud() {
+      await fetch(`${DB_URL}/settings.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings)
+      });
+    }
+
+    if (isCheckinMode) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("checkinMode").classList.remove("hidden");
+      loadFromCloud();
+    } else {
+      loadFromCloud();
+    }
+
+    function renderCheckinSuggestions() {
+      const q = document.getElementById("ciSearch").value.toLowerCase().trim();
+      const box = document.getElementById("ciResults");
+      if (!q) { box.innerHTML = ""; return; }
+      const matches = members.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+      if (matches.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Koi member nahi mila.</p>`;
+        return;
+      }
+      box.innerHTML = matches.map(m => `
+        <button onclick="memberSelfCheckin('${m.id}')" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 flex justify-between items-center">
+          <span class="font-bold text-sm text-white">${m.name}</span>
+          <span class="text-xs text-slate-400">••••${m.phone.slice(-4)}</span>
+        </button>
+      `).join("");
+    }
+
+    async function memberSelfCheckin(id) {
+      const m = members.find(x => x.id === id);
+      if (!m) return;
+      const st = getStatus(m.expiryDate);
+      const fb = document.getElementById("ciFeedback");
+      const today = getToday();
+      const timeNow = getTimeNow();
+
+      fb.classList.remove("hidden", "bg-emerald-500/15", "text-emerald-400", "bg-red-500/15", "text-red-400");
+      fb.classList.add("bg-slate-800", "text-slate-200");
+      fb.textContent = "Attendance save ho rahi hai...";
+
+      if (!attendance[today]) attendance[today] = {};
+      attendance[today][id] = timeNow;
+      await saveAttendanceToCloud(today, id, timeNow);
+
+      fb.classList.remove("bg-slate-800", "text-slate-200");
+      if (st.key === "expired") {
+        fb.classList.add("bg-red-500/15", "text-red-400");
+        fb.textContent = `⚠️ ${m.name}, aapki fees expire ho chuki hai (${m.expiryDate}). Kripya counter par renew karwayein. (Attendance marked: ${timeNow})`;
+      } else {
+        fb.classList.add("bg-emerald-500/15", "text-emerald-400");
+        fb.textContent = `✅ Welcome ${m.name}! Aaj ki attendance lag gayi (${timeNow}).`;
+      }
+      document.getElementById("ciResults").innerHTML = "";
+      document.getElementById("ciSearch").value = "";
     }
 
     function checkPin() {
@@ -216,10 +361,83 @@
       if (val === settings.pin) {
         document.getElementById("loginScreen").classList.add("hidden");
         document.getElementById("app").classList.remove("hidden");
-        renderMembers();
+        loadFromCloud();
       } else {
         document.getElementById("pinError").classList.remove("hidden");
       }
+    }
+
+    function switchTab(tab) {
+      const isMem = tab === "members";
+      document.getElementById("tabMembers").classList.toggle("hidden", !isMem);
+      document.getElementById("tabAttendance").classList.toggle("hidden", isMem);
+      document.getElementById("fabAdd").classList.toggle("hidden", !isMem);
+      document.getElementById("navMembers").className = isMem
+        ? "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400"
+        : "py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent";
+      document.getElementById("navAttendance").className = !isMem
+        ? "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400"
+        : "py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent";
+      if (!isMem) loadFromCloud();
+    }
+
+    async function markPresent(memberId) {
+      const today = getToday();
+      if (!attendance[today]) attendance[today] = {};
+      if (!attendance[today][memberId]) {
+        const t = getTimeNow();
+        attendance[today][memberId] = t;
+        renderMembers(); renderAttendance();
+        await saveAttendanceToCloud(today, memberId, t);
+      } else {
+        if (confirm("Aaj ki attendance already lagi hai. Kya isse hatana hai?")) {
+          delete attendance[today][memberId];
+          renderMembers(); renderAttendance();
+          await saveAttendanceToCloud(today, memberId, null);
+        }
+      }
+    }
+
+    function renderAttendance() {
+      const today = getToday();
+      const todayMap = attendance[today] || {};
+      const q = document.getElementById("attSearch").value.toLowerCase().trim();
+      document.getElementById("attTodayDate").textContent = today;
+      document.getElementById("attPresentCount").textContent = Object.keys(todayMap).length;
+      document.getElementById("attTotalCount").textContent = members.length;
+
+      const filtered = members.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+      const listEl = document.getElementById("attendanceList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">Koi member nahi mila.</div>`;
+        return;
+      }
+      listEl.innerHTML = filtered.map(m => {
+        const presentTime = todayMap[m.id];
+        const totalDays = getMemberTotalAttendance(m.id);
+        return `
+          <div class="card rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-white text-sm">${m.name}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">
+                Total: <span class="text-amber-400 font-bold">${totalDays} din</span>
+                ${presentTime ? `• Aaj: <span class="text-emerald-400">${presentTime}</span>` : `• <span class="text-slate-500">Absent</span>`}
+              </p>
+            </div>
+            <button onclick="markPresent('${m.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${
+              presentTime ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-white border border-slate-700"
+            }">${presentTime ? "Present ✓" : "Mark Present"}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openQrModal() {
+      const checkinUrl = window.location.origin + window.location.pathname + "?checkin=1";
+      const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(checkinUrl)}`;
+      document.getElementById("qrImage").src = qrApi;
+      document.getElementById("qrLinkText").textContent = checkinUrl;
+      showModal("qrModal");
     }
 
     function setFilter(f) {
@@ -234,6 +452,7 @@
     function renderMembers() {
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const listEl = document.getElementById("memberList");
+      const todayMap = attendance[getToday()] || {};
 
       let cActive = 0, cExpiring = 0, cExpired = 0;
       members.forEach(m => {
@@ -255,16 +474,16 @@
       }).sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">Koi member nahi mila.</div>`;
+        listEl.innerHTML = `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">Koi member nahi mila. "+ Add Member" se naya jodein.</div>`;
         return;
       }
 
       listEl.innerHTML = filtered.map(m => {
         const st = getStatus(m.expiryDate);
+        const isPresent = Boolean(todayMap[m.id]);
         const upiText = settings.upi ? `\nUPI ID: ${settings.upi}` : "";
         const msg = `Namaste ${m.name} ji, *${GYM_NAME}* se message hai.\n\nAapki gym membership *${m.expiryDate}* ko ${st.key === "expired" ? "khatam ho chuki hai" : "khatam hone wali hai"}.\nKripya ₹${m.fees} fees jama karwa kar renew karwayein.${upiText}\n\nDhanyawad! 💪`;
         const waUrl = `https://wa.me/91${m.phone}?text=${encodeURIComponent(msg)}`;
-
         return `
           <div class="card rounded-2xl p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -273,20 +492,15 @@
                 <p class="text-xs text-slate-400">📞 ${m.phone} • ${m.plan} Month (₹${m.fees})</p>
                 <p class="text-[11px] text-slate-500 mt-0.5">Expiry: <span class="text-slate-300 font-medium">${m.expiryDate}</span></p>
               </div>
-              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border whitespace-nowrap ${st.cls}">
-                ${st.label}
-              </span>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border whitespace-nowrap ${st.cls}">${st.label}</span>
             </div>
-            <div class="grid grid-cols-3 gap-2 pt-1">
-              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl text-center">
-                WhatsApp
-              </a>
-              <button onclick="renewMember('${m.id}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold py-2 rounded-xl">
-                + Renew
-              </button>
-              <div class="flex gap-1.5">
-                <button onclick="editMember('${m.id}')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-2 rounded-xl">✏️</button>
-                <button onclick="deleteMember('${m.id}')" class="flex-1 bg-slate-800 hover:bg-red-900/50 text-red-400 text-xs py-2 rounded-xl">🗑️</button>
+            <div class="grid grid-cols-4 gap-2 pt-1">
+              <button onclick="markPresent('${m.id}')" class="text-xs font-bold py-2 rounded-xl ${isPresent ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-slate-800 text-slate-200 border border-slate-700"}">${isPresent ? "P ✓" : "Present"}</button>
+              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl text-center">WA</a>
+              <button onclick="renewMember('${m.id}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold py-2 rounded-xl">Renew</button>
+              <div class="flex gap-1">
+                <button onclick="editMember('${m.id}')" class="flex-1 bg-slate-800 text-slate-200 text-xs py-2 rounded-xl">✏️</button>
+                <button onclick="deleteMember('${m.id}')" class="flex-1 bg-slate-800 text-red-400 text-xs py-2 rounded-xl">🗑️</button>
               </div>
             </div>
           </div>
@@ -301,44 +515,32 @@
       document.getElementById("mPhone").value = "";
       document.getElementById("mPlan").value = "1";
       document.getElementById("mFees").value = DEFAULT_FEES["1"];
-      document.getElementById("mJoin").value = getOffsetDate(0);
+      document.getElementById("mJoin").value = getToday();
       showModal("memberModal");
     }
+    function autoFee() { document.getElementById("mFees").value = DEFAULT_FEES[document.getElementById("mPlan").value] || 800; }
 
-    function autoFee() {
-      const p = document.getElementById("mPlan").value;
-      document.getElementById("mFees").value = DEFAULT_FEES[p] || 800;
-    }
-
-    function saveMember() {
-      const id = document.getElementById("editId").value;
+    async function saveMember() {
+      const id = document.getElementById("editId").value || ("m" + Date.now());
       const name = document.getElementById("mName").value.trim();
       const phone = document.getElementById("mPhone").value.trim();
       const plan = Number(document.getElementById("mPlan").value);
       const fees = Number(document.getElementById("mFees").value) || 0;
-      const joinDate = document.getElementById("mJoin").value || getOffsetDate(0);
+      const joinDate = document.getElementById("mJoin").value || getToday();
+      if (!name || phone.length < 10) { alert("Kripya sahi naam aur 10-digit WhatsApp number daalein."); return; }
 
-      if (!name || phone.length < 10) {
-        alert("Kripya sahi naam aur 10-digit WhatsApp number daalein.");
-        return;
-      }
+      const memberObj = { id, name, phone, plan, fees, joinDate, expiryDate: addMonths(joinDate, plan) };
+      const idx = members.findIndex(m => m.id === id);
+      if (idx > -1) members[idx] = memberObj;
+      else members.push(memberObj);
 
-      const expiryDate = addMonths(joinDate, plan);
-
-      if (id) {
-        const idx = members.findIndex(m => m.id === id);
-        if (idx > -1) members[idx] = { ...members[idx], name, phone, plan, fees, joinDate, expiryDate };
-      } else {
-        members.push({ id: "m" + Date.now(), name, phone, plan, fees, joinDate, expiryDate });
-      }
-      persist();
       closeModal("memberModal");
-      renderMembers();
+      renderMembers(); renderAttendance();
+      await saveMemberToCloud(memberObj);
     }
 
     function editMember(id) {
-      const m = members.find(x => x.id === id);
-      if (!m) return;
+      const m = members.find(x => x.id === id); if (!m) return;
       document.getElementById("modalTitle").textContent = "Member Edit Karein";
       document.getElementById("editId").value = m.id;
       document.getElementById("mName").value = m.name;
@@ -349,23 +551,21 @@
       showModal("memberModal");
     }
 
-    function renewMember(id) {
-      const m = members.find(x => x.id === id);
-      if (!m) return;
+    async function renewMember(id) {
+      const m = members.find(x => x.id === id); if (!m) return;
       if (!confirm(`${m.name} ki membership +${m.plan} Month renew karein?`)) return;
-      const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : getOffsetDate(0);
+      const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : getToday();
       m.expiryDate = addMonths(base, m.plan);
-      persist();
       renderMembers();
+      await saveMemberToCloud(m);
     }
 
-    function deleteMember(id) {
-      const m = members.find(x => x.id === id);
-      if (!m) return;
+    async function deleteMember(id) {
+      const m = members.find(x => x.id === id); if (!m) return;
       if (!confirm(`${m.name} ko list se delete karein?`)) return;
       members = members.filter(x => x.id !== id);
-      persist();
-      renderMembers();
+      renderMembers(); renderAttendance();
+      await deleteMemberFromCloud(id);
     }
 
     function openSettings() {
@@ -375,63 +575,25 @@
       showModal("settingsModal");
     }
 
-    function saveSettings() {
+    async function saveSettings() {
       const pin = document.getElementById("setPin").value.trim();
       if (pin.length !== 4) { alert("PIN 4 digit ka hona chahiye."); return; }
       settings.pin = pin;
       settings.alertDays = Number(document.getElementById("setAlertDays").value) || 3;
       settings.upi = document.getElementById("setUpi").value.trim();
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
       closeModal("settingsModal");
       renderMembers();
+      await saveSettingsToCloud();
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ members, settings }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `mj-fitness-baytu-backup-${getOffsetDate(0)}.json`;
-      a.click();
+      const blob = new Blob([JSON.stringify({ members, settings, attendance }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `mj-fitness-baytu-backup-${getToday()}.json`; a.click();
     }
 
-    function importBackup(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const data = JSON.parse(ev.target.result);
-          if (Array.isArray(data.members)) {
-            members = data.members;
-            if (data.settings) settings = data.settings;
-            persist();
-            localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            renderMembers();
-            alert("Backup successfully restore ho gaya!");
-            closeModal("settingsModal");
-          }
-        } catch {
-          alert("Invalid backup file.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function persist() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
-    }
-
-    function showModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove("hidden");
-      el.classList.add("flex");
-    }
-
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add("hidden");
-      el.classList.remove("flex");
-    }
+    function showModal(id) { const el = document.getElementById(id); el.classList.remove("hidden"); el.classList.add("flex"); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add("hidden"); el.classList.remove("flex"); }
   </script>
 </body>
 </html>
