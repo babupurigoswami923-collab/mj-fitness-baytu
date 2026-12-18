@@ -33,9 +33,17 @@
         <p class="text-xs text-slate-400 mt-1">Daily Gate Attendance • Live Sync</p>
       </div>
       <div id="ciStatus" class="text-[11px] text-slate-400">Members load ho rahe hain...</div>
-      <input id="ciSearch" oninput="renderCheckinSuggestions()" type="text" placeholder="Apna naam type karein..."
-        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500" />
-      <div id="ciResults" class="space-y-2 text-left max-h-60 overflow-y-auto"></div>
+
+      <!-- Locked Box if already checked in today from this phone -->
+      <div id="ciLockedBox" class="hidden rounded-xl p-4 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-sm font-semibold space-y-1"></div>
+
+      <!-- Search Box -->
+      <div id="ciFormArea" class="space-y-3">
+        <input id="ciSearch" oninput="renderCheckinSuggestions()" type="text" placeholder="Apna naam type karein..."
+          class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500" />
+        <div id="ciResults" class="space-y-2 text-left max-h-60 overflow-y-auto"></div>
+      </div>
+
       <div id="ciFeedback" class="hidden rounded-xl p-3.5 text-sm font-semibold"></div>
     </div>
   </div>
@@ -121,16 +129,76 @@
       <div id="attendanceList" class="space-y-2.5"></div>
     </main>
 
+    <!-- TAB 3: MONTHLY REPORTS -->
+    <main id="tabReports" class="hidden p-4 space-y-4">
+      <div class="card rounded-2xl p-3.5 flex items-center justify-between">
+        <button onclick="changeReportMonth(-1)" class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-xl text-sm font-bold">◀</button>
+        <div class="text-center">
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider">Monthly Report</p>
+          <p id="reportMonthLabel" class="text-sm font-extrabold text-amber-400"></p>
+        </div>
+        <button onclick="changeReportMonth(1)" class="bg-slate-800 hover:bg-slate-700 px-3.5 py-2 rounded-xl text-sm font-bold">▶</button>
+      </div>
+
+      <input id="repSearch" oninput="renderReports()" type="text" placeholder="🔍 Member naam search karein..."
+        class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500" />
+
+      <div id="reportList" class="space-y-2.5"></div>
+    </main>
+
     <button id="fabAdd" onclick="openAddModal()" class="btn-gold fixed bottom-20 right-5 shadow-xl shadow-amber-500/20 font-extrabold px-5 py-3 rounded-full text-sm flex items-center gap-2 z-30">
       ＋ Add Member
     </button>
 
+    <!-- BOTTOM NAV (3 TABS) -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-t border-slate-800">
-      <div class="max-w-lg mx-auto grid grid-cols-2">
+      <div class="max-w-lg mx-auto grid grid-cols-3">
         <button onclick="switchTab('members')" id="navMembers" class="py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400">👥 Members</button>
         <button onclick="switchTab('attendance')" id="navAttendance" class="py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent">📋 Attendance</button>
+        <button onclick="switchTab('reports')" id="navReports" class="py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent">📊 Reports</button>
       </div>
     </nav>
+  </div>
+
+  <!-- MEMBER MONTHLY REPORT DETAIL MODAL -->
+  <div id="reportDetailModal" class="fixed inset-0 z-50 bg-black/80 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 flex flex-col max-h-[90vh]">
+      <div class="flex justify-between items-start pb-3 border-b border-slate-800">
+        <div>
+          <h2 id="rdName" class="text-base font-extrabold text-amber-400"></h2>
+          <p id="rdSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('reportDetailModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 my-3">
+        <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 text-center">
+          <p class="text-[11px] text-emerald-400">Total Present</p>
+          <p id="rdPresent" class="text-xl font-extrabold text-emerald-400">0 din</p>
+        </div>
+        <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-center">
+          <p class="text-[11px] text-red-400">Total Absent</p>
+          <p id="rdAbsent" class="text-xl font-extrabold text-red-400">0 din</p>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto flex-1 border border-slate-800 rounded-xl">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-900 text-slate-400 sticky top-0">
+            <tr>
+              <th class="px-3 py-2">Date</th>
+              <th class="px-3 py-2 text-center">Status</th>
+              <th class="px-3 py-2 text-right">Time</th>
+            </tr>
+          </thead>
+          <tbody id="rdTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+
+      <a id="rdWaBtn" href="#" target="_blank" class="mt-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 rounded-xl text-center text-sm block">
+        📲 Send Report on WhatsApp
+      </a>
+    </div>
   </div>
 
   <!-- PRINTABLE GATE QR MODAL -->
@@ -222,14 +290,22 @@
     const GYM_NAME = "MJ FITNESS CLUB BAYTU";
     const DB_URL = "https://mj-fitness-baytu-31032-default-rtdb.asia-southeast1.firebasedatabase.app";
     const DEFAULT_FEES = { "1": 800, "3": 2100, "6": 3800, "12": 7000 };
+    const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const CHECKIN_LOCK_KEY = "mj_daily_checkin_lock";
 
     let settings = { pin: "1234", alertDays: 3, upi: "" };
     let members = [];
     let attendance = {};
     let currentFilter = "all";
+    let reportYear = new Date().getFullYear();
+    let reportMonth = new Date().getMonth();
     const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
-    function getToday() { return new Date().toISOString().split("T")[0]; }
+    function getToday() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
     function getTimeNow() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function addMonths(dateStr, months) {
       const d = new Date(dateStr + "T00:00:00"); d.setMonth(d.getMonth() + Number(months)); return d.toISOString().split("T")[0];
@@ -253,6 +329,24 @@
       return count;
     }
 
+    // 1-Phone-1-Attendance Lock Check
+    function checkDailyDeviceLock() {
+      const today = getToday();
+      const raw = localStorage.getItem(CHECKIN_LOCK_KEY);
+      if (!raw) return false;
+      try {
+        const lock = JSON.parse(raw);
+        if (lock.date === today) {
+          document.getElementById("ciFormArea").classList.add("hidden");
+          const box = document.getElementById("ciLockedBox");
+          box.classList.remove("hidden");
+          box.innerHTML = `<p>✅ Aaj ki attendance lag chuki hai!</p><p class="text-xs text-slate-300 font-normal">Name: <b>${lock.name}</b> • Time: ${lock.time}</p><p class="text-[11px] text-amber-400 font-normal mt-1">Ek phone se din mein sirf ek hi member ki attendance lag sakti hai.</p>`;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
     async function loadFromCloud(showAlert = false) {
       try {
         const res = await fetch(`${DB_URL}/.json`);
@@ -268,6 +362,7 @@
         if (ciStatus) ciStatus.textContent = `${members.length} members loaded`;
         renderMembers();
         renderAttendance();
+        renderReports();
         if (showAlert) alert("Live data refresh ho gaya!");
       } catch (err) {
         const dot = document.getElementById("syncDot");
@@ -282,11 +377,9 @@
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(member)
       });
     }
-
     async function deleteMemberFromCloud(id) {
       await fetch(`${DB_URL}/members/${id}.json`, { method: "DELETE" });
     }
-
     async function saveAttendanceToCloud(date, memberId, timeVal) {
       if (timeVal === null) {
         await fetch(`${DB_URL}/attendance/${date}/${memberId}.json`, { method: "DELETE" });
@@ -296,7 +389,6 @@
         });
       }
     }
-
     async function saveSettingsToCloud() {
       await fetch(`${DB_URL}/settings.json`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings)
@@ -306,12 +398,14 @@
     if (isCheckinMode) {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("checkinMode").classList.remove("hidden");
+      checkDailyDeviceLock();
       loadFromCloud();
     } else {
       loadFromCloud();
     }
 
     function renderCheckinSuggestions() {
+      if (checkDailyDeviceLock()) return;
       const q = document.getElementById("ciSearch").value.toLowerCase().trim();
       const box = document.getElementById("ciResults");
       if (!q) { box.innerHTML = ""; return; }
@@ -329,31 +423,42 @@
     }
 
     async function memberSelfCheckin(id) {
+      if (checkDailyDeviceLock()) return;
       const m = members.find(x => x.id === id);
       if (!m) return;
-      const st = getStatus(m.expiryDate);
-      const fb = document.getElementById("ciFeedback");
       const today = getToday();
       const timeNow = getTimeNow();
+      const fb = document.getElementById("ciFeedback");
 
-      fb.classList.remove("hidden", "bg-emerald-500/15", "text-emerald-400", "bg-red-500/15", "text-red-400");
-      fb.classList.add("bg-slate-800", "text-slate-200");
+      if (attendance[today] && attendance[today][id]) {
+        fb.classList.remove("hidden");
+        fb.className = "rounded-xl p-3.5 text-sm font-semibold bg-amber-500/15 text-amber-400";
+        fb.textContent = `⚠️ ${m.name}, aapki aaj ki attendance pehle hi lag chuki hai (${attendance[today][id]}).`;
+        return;
+      }
+
+      fb.classList.remove("hidden");
+      fb.className = "rounded-xl p-3.5 text-sm font-semibold bg-slate-800 text-slate-200";
       fb.textContent = "Attendance save ho rahi hai...";
 
       if (!attendance[today]) attendance[today] = {};
       attendance[today][id] = timeNow;
       await saveAttendanceToCloud(today, id, timeNow);
 
-      fb.classList.remove("bg-slate-800", "text-slate-200");
+      // Save device lock for today
+      localStorage.setItem(CHECKIN_LOCK_KEY, JSON.stringify({ date: today, id: m.id, name: m.name, time: timeNow }));
+
+      const st = getStatus(m.expiryDate);
       if (st.key === "expired") {
-        fb.classList.add("bg-red-500/15", "text-red-400");
-        fb.textContent = `⚠️ ${m.name}, aapki fees expire ho chuki hai (${m.expiryDate}). Kripya counter par renew karwayein. (Attendance marked: ${timeNow})`;
+        fb.className = "rounded-xl p-3.5 text-sm font-semibold bg-red-500/15 text-red-400";
+        fb.textContent = `⚠️ ${m.name}, aapki fees expire ho chuki hai (${m.expiryDate}). Kripya counter par renew karwayein.`;
       } else {
-        fb.classList.add("bg-emerald-500/15", "text-emerald-400");
+        fb.className = "rounded-xl p-3.5 text-sm font-semibold bg-emerald-500/15 text-emerald-400";
         fb.textContent = `✅ Welcome ${m.name}! Aaj ki attendance lag gayi (${timeNow}).`;
       }
       document.getElementById("ciResults").innerHTML = "";
       document.getElementById("ciSearch").value = "";
+      checkDailyDeviceLock();
     }
 
     function checkPin() {
@@ -368,17 +473,17 @@
     }
 
     function switchTab(tab) {
-      const isMem = tab === "members";
-      document.getElementById("tabMembers").classList.toggle("hidden", !isMem);
-      document.getElementById("tabAttendance").classList.toggle("hidden", isMem);
-      document.getElementById("fabAdd").classList.toggle("hidden", !isMem);
-      document.getElementById("navMembers").className = isMem
-        ? "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400"
-        : "py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent";
-      document.getElementById("navAttendance").className = !isMem
-        ? "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400"
-        : "py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent";
-      if (!isMem) loadFromCloud();
+      document.getElementById("tabMembers").classList.toggle("hidden", tab !== "members");
+      document.getElementById("tabAttendance").classList.toggle("hidden", tab !== "attendance");
+      document.getElementById("tabReports").classList.toggle("hidden", tab !== "reports");
+      document.getElementById("fabAdd").classList.toggle("hidden", tab !== "members");
+
+      const activeCls = "py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400";
+      const idleCls = "py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent";
+      document.getElementById("navMembers").className = tab === "members" ? activeCls : idleCls;
+      document.getElementById("navAttendance").className = tab === "attendance" ? activeCls : idleCls;
+      document.getElementById("navReports").className = tab === "reports" ? activeCls : idleCls;
+      if (tab !== "members") loadFromCloud();
     }
 
     async function markPresent(memberId) {
@@ -387,12 +492,12 @@
       if (!attendance[today][memberId]) {
         const t = getTimeNow();
         attendance[today][memberId] = t;
-        renderMembers(); renderAttendance();
+        renderMembers(); renderAttendance(); renderReports();
         await saveAttendanceToCloud(today, memberId, t);
       } else {
         if (confirm("Aaj ki attendance already lagi hai. Kya isse hatana hai?")) {
           delete attendance[today][memberId];
-          renderMembers(); renderAttendance();
+          renderMembers(); renderAttendance(); renderReports();
           await saveAttendanceToCloud(today, memberId, null);
         }
       }
@@ -430,6 +535,106 @@
           </div>
         `;
       }).join("");
+    }
+
+    // MONTHLY REPORTS LOGIC
+    function changeReportMonth(delta) {
+      reportMonth += delta;
+      if (reportMonth < 0) { reportMonth = 11; reportYear--; }
+      if (reportMonth > 11) { reportMonth = 0; reportYear++; }
+      renderReports();
+    }
+
+    function getMonthlyStats(memberId, year, month) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      let present = 0, absent = 0;
+      const rows = [];
+      const pDates = [], aDates = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(year, month, d);
+        if (dt > today) break; // Future dates not counted
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const label = `${String(d).padStart(2, "0")} ${SHORT_MONTHS[month]}`;
+        const isSunday = dt.getDay() === 0;
+        const time = attendance[dateStr] && attendance[dateStr][memberId];
+
+        if (time) {
+          present++;
+          pDates.push(label);
+          rows.push({ label, status: "Present ✓", cls: "text-emerald-400 font-bold", time });
+        } else if (isSunday) {
+          rows.push({ label, status: "Sunday (Off)", cls: "text-slate-500", time: "—" });
+        } else {
+          absent++;
+          aDates.push(label);
+          rows.push({ label, status: "Absent ✗", cls: "text-red-400 font-semibold", time: "—" });
+        }
+      }
+      return { present, absent, rows, pDates, aDates };
+    }
+
+    function renderReports() {
+      const labelEl = document.getElementById("reportMonthLabel");
+      if (!labelEl) return;
+      labelEl.textContent = `${MONTHS[reportMonth]} ${reportYear}`;
+
+      const q = document.getElementById("repSearch").value.toLowerCase().trim();
+      const filtered = members.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+      const box = document.getElementById("reportList");
+
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="card rounded-xl p-6 text-center text-sm text-slate-400">Koi member nahi mila.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(m => {
+        const st = getMonthlyStats(m.id, reportYear, reportMonth);
+        return `
+          <button onclick="openReportDetail('${m.id}')" class="card w-full text-left rounded-xl p-3.5 hover:border-amber-500/50 transition flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-white text-sm">${m.name}</h3>
+              <p class="text-[11px] text-slate-400 mt-0.5">📞 ${m.phone}</p>
+              <p class="text-xs mt-1.5">
+                <span class="text-emerald-400 font-bold">🟢 Present: ${st.present}</span>
+                <span class="mx-2 text-slate-600">|</span>
+                <span class="text-red-400 font-bold">🔴 Absent: ${st.absent}</span>
+              </p>
+            </div>
+            <span class="text-slate-400 text-lg font-bold">›</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openReportDetail(memberId) {
+      const m = members.find(x => x.id === memberId);
+      if (!m) return;
+      const st = getMonthlyStats(m.id, reportYear, reportMonth);
+
+      document.getElementById("rdName").textContent = m.name;
+      document.getElementById("rdSubtitle").textContent = `${MONTHS[reportMonth]} ${reportYear} • Attendance Report`;
+      document.getElementById("rdPresent").textContent = `${st.present} din`;
+      document.getElementById("rdAbsent").textContent = `${st.absent} din`;
+
+      const tbody = document.getElementById("rdTableBody");
+      if (st.rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-slate-400">Is mahine ka koi record nahi hai.</td></tr>`;
+      } else {
+        tbody.innerHTML = st.rows.map(r => `
+          <tr>
+            <td class="px-3 py-2 text-slate-200">${r.label}</td>
+            <td class="px-3 py-2 text-center ${r.cls}">${r.status}</td>
+            <td class="px-3 py-2 text-right text-slate-400">${r.time}</td>
+          </tr>
+        `).join("");
+      }
+
+      const msg = `*${GYM_NAME}* 💪\n*Monthly Attendance Report — ${SHORT_MONTHS[reportMonth]} ${reportYear}*\n\nNamaste ${m.name} ji,\nAapki is mahine ki attendance report:\n\nTotal Present: *${st.present} din*\nTotal Absent: *${st.absent} din*\n\nPresent Dates: ${st.pDates.length ? st.pDates.join(", ") : "None"}\nAbsent Dates: ${st.aDates.length ? st.aDates.join(", ") : "None"}\n\nKeep up the good work! Stay Fit 🔥`;
+      document.getElementById("rdWaBtn").href = `https://wa.me/91${m.phone}?text=${encodeURIComponent(msg)}`;
+      showModal("reportDetailModal");
     }
 
     function openQrModal() {
@@ -535,7 +740,7 @@
       else members.push(memberObj);
 
       closeModal("memberModal");
-      renderMembers(); renderAttendance();
+      renderMembers(); renderAttendance(); renderReports();
       await saveMemberToCloud(memberObj);
     }
 
@@ -564,7 +769,7 @@
       const m = members.find(x => x.id === id); if (!m) return;
       if (!confirm(`${m.name} ko list se delete karein?`)) return;
       members = members.filter(x => x.id !== id);
-      renderMembers(); renderAttendance();
+      renderMembers(); renderAttendance(); renderReports();
       await deleteMemberFromCloud(id);
     }
 
