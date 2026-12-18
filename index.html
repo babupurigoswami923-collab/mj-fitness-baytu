@@ -75,24 +75,45 @@
       </div>
     </header>
 
-    <!-- TAB 1: MEMBERS -->
+    <!-- TAB 1: MEMBERS + MONTHLY INCOME TRACKER -->
     <main id="tabMembers" class="p-4 space-y-4">
-      <div class="grid grid-cols-2 gap-3">
-        <div class="card rounded-xl p-3.5">
-          <p class="text-[11px] text-slate-400">Total Members</p>
-          <p id="statTotal" class="text-2xl font-extrabold text-white mt-0.5">0</p>
+      <!-- Monthly Income / Fees Tracker -->
+      <div class="card rounded-2xl p-3.5 space-y-3 border-amber-500/20">
+        <div class="flex items-center justify-between">
+          <button onclick="changeFeeMonth(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-bold">◀</button>
+          <p id="feeMonthLabel" class="text-xs font-extrabold text-amber-400 uppercase tracking-wider"></p>
+          <button onclick="changeFeeMonth(1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-bold">▶</button>
         </div>
-        <div class="card rounded-xl p-3.5 border-emerald-500/30">
-          <p class="text-[11px] text-emerald-400">Active</p>
-          <p id="statActive" class="text-2xl font-extrabold text-emerald-400 mt-0.5">0</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3">
+            <p class="text-[10px] text-emerald-400 uppercase font-semibold">Collected</p>
+            <p id="feeCollected" class="text-xl font-extrabold text-emerald-400 mt-0.5">₹0</p>
+            <p id="feeCollectedCount" class="text-[10px] text-slate-400 mt-0.5">0 paid</p>
+          </div>
+          <div class="bg-red-500/10 border border-red-500/25 rounded-xl p-3">
+            <p class="text-[10px] text-red-400 uppercase font-semibold">Pending</p>
+            <p id="feePending" class="text-xl font-extrabold text-red-400 mt-0.5">₹0</p>
+            <p id="feePendingCount" class="text-[10px] text-slate-400 mt-0.5">0 expired</p>
+          </div>
         </div>
-        <div class="card rounded-xl p-3.5 border-amber-500/30">
-          <p class="text-[11px] text-amber-400">Expiring Soon</p>
-          <p id="statExpiring" class="text-2xl font-extrabold text-amber-400 mt-0.5">0</p>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div class="card rounded-xl p-2.5">
+          <p class="text-[10px] text-slate-400">Total</p>
+          <p id="statTotal" class="text-lg font-extrabold text-white">0</p>
         </div>
-        <div class="card rounded-xl p-3.5 border-red-500/30">
-          <p class="text-[11px] text-red-400">Expired</p>
-          <p id="statExpired" class="text-2xl font-extrabold text-red-400 mt-0.5">0</p>
+        <div class="card rounded-xl p-2.5 border-emerald-500/30">
+          <p class="text-[10px] text-emerald-400">Active</p>
+          <p id="statActive" class="text-lg font-extrabold text-emerald-400">0</p>
+        </div>
+        <div class="card rounded-xl p-2.5 border-amber-500/30">
+          <p class="text-[10px] text-amber-400">Soon</p>
+          <p id="statExpiring" class="text-lg font-extrabold text-amber-400">0</p>
+        </div>
+        <div class="card rounded-xl p-2.5 border-red-500/30">
+          <p class="text-[10px] text-red-400">Expired</p>
+          <p id="statExpired" class="text-lg font-extrabold text-red-400">0</p>
         </div>
       </div>
 
@@ -110,7 +131,7 @@
       <div id="memberList" class="space-y-3"></div>
     </main>
 
-    <!-- TAB 2: ATTENDANCE -->
+    <!-- TAB 2: ATTENDANCE + 3-DAY ABSENT ALERT -->
     <main id="tabAttendance" class="hidden p-4 space-y-4">
       <div class="card rounded-2xl p-4 flex items-center justify-between gap-3">
         <div>
@@ -121,6 +142,15 @@
         <button onclick="openQrModal()" class="btn-gold text-xs font-extrabold px-4 py-2.5 rounded-xl whitespace-nowrap">
           🖨️ Gate QR Print
         </button>
+      </div>
+
+      <!-- 3-Day Absent Alert Box -->
+      <div id="absentAlertSection" class="hidden card rounded-2xl p-3.5 border-amber-500/40 bg-amber-500/5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-amber-400">⚠️ 3+ Din se Absent (<span id="absentAlertCount">0</span>)</h3>
+          <button onclick="document.getElementById('absentAlertList').classList.toggle('hidden')" class="text-[11px] text-slate-300 underline">Show / Hide</button>
+        </div>
+        <div id="absentAlertList" class="space-y-2"></div>
       </div>
 
       <input id="attSearch" oninput="renderAttendance()" type="text" placeholder="🔍 Attendance mein naam search karein..."
@@ -158,6 +188,21 @@
         <button onclick="switchTab('reports')" id="navReports" class="py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent">📊 Reports</button>
       </div>
     </nav>
+  </div>
+
+  <!-- DIGITAL MEMBER ID CARD MODAL -->
+  <div id="idCardModal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold text-amber-400">Digital Member ID Card</h2>
+        <button onclick="closeModal('idCardModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <canvas id="idCardCanvas" width="720" height="440" class="w-full rounded-xl border border-amber-500/40 shadow-xl"></canvas>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-xs">⬇️ Download PNG</button>
+        <button onclick="closeModal('idCardModal')" class="bg-slate-800 text-slate-200 font-bold py-2.5 rounded-xl text-xs">Close</button>
+      </div>
+    </div>
   </div>
 
   <!-- MEMBER MONTHLY REPORT DETAIL MODAL -->
@@ -297,15 +342,20 @@
     let settings = { pin: "1234", alertDays: 3, upi: "" };
     let members = [];
     let attendance = {};
+    let payments = {};
     let currentFilter = "all";
     let reportYear = new Date().getFullYear();
     let reportMonth = new Date().getMonth();
+    let feeYear = new Date().getFullYear();
+    let feeMonth = new Date().getMonth();
+    let currentIdCardName = "member-card";
     const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
     function getToday() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     }
+    function getMonthKey(y, m) { return `${y}-${String(m+1).padStart(2,"0")}`; }
     function getTimeNow() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function addMonths(dateStr, months) {
       const d = new Date(dateStr + "T00:00:00"); d.setMonth(d.getMonth() + Number(months)); return d.toISOString().split("T")[0];
@@ -328,8 +378,16 @@
       }
       return count;
     }
+    function getLastPresentInfo(memberId) {
+      const dates = Object.keys(attendance).filter(d => attendance[d] && attendance[d][memberId]).sort();
+      if (dates.length === 0) return null;
+      const lastDate = dates[dates.length - 1];
+      const today = new Date(); today.setHours(0,0,0,0);
+      const ld = new Date(lastDate + "T00:00:00");
+      const diffDays = Math.floor((today - ld) / (1000 * 60 * 60 * 24));
+      return { lastDate, diffDays };
+    }
 
-    // 1-Phone-1-Attendance Lock Check
     function checkDailyDeviceLock() {
       const today = getToday();
       const raw = localStorage.getItem(CHECKIN_LOCK_KEY);
@@ -354,10 +412,11 @@
         if (data) {
           members = data.members ? Object.values(data.members) : [];
           attendance = data.attendance || {};
+          payments = data.payments || {};
           if (data.settings) settings = { ...settings, ...data.settings };
         }
         const dot = document.getElementById("syncDot");
-        if (dot) dot.textContent = "● Live";
+        if (dot) { dot.textContent = "● Live"; dot.className = "text-emerald-400"; }
         const ciStatus = document.getElementById("ciStatus");
         if (ciStatus) ciStatus.textContent = `${members.length} members loaded`;
         renderMembers();
@@ -375,6 +434,16 @@
     async function saveMemberToCloud(member) {
       await fetch(`${DB_URL}/members/${member.id}.json`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(member)
+      });
+    }
+    async function savePaymentToCloud(member, dateStr) {
+      const mKey = dateStr.slice(0, 7);
+      const pId = `${member.id}_${dateStr}`;
+      const payObj = { id: pId, memberId: member.id, name: member.name, amount: member.fees, date: dateStr };
+      if (!payments[mKey]) payments[mKey] = {};
+      payments[mKey][pId] = payObj;
+      await fetch(`${DB_URL}/payments/${mKey}/${pId}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payObj)
       });
     }
     async function deleteMemberFromCloud(id) {
@@ -445,7 +514,6 @@
       attendance[today][id] = timeNow;
       await saveAttendanceToCloud(today, id, timeNow);
 
-      // Save device lock for today
       localStorage.setItem(CHECKIN_LOCK_KEY, JSON.stringify({ date: today, id: m.id, name: m.name, time: timeNow }));
 
       const st = getStatus(m.expiryDate);
@@ -486,6 +554,47 @@
       if (tab !== "members") loadFromCloud();
     }
 
+    // Monthly Fee Tracker
+    function changeFeeMonth(delta) {
+      feeMonth += delta;
+      if (feeMonth < 0) { feeMonth = 11; feeYear--; }
+      if (feeMonth > 11) { feeMonth = 0; feeYear++; }
+      renderFeeTracker();
+    }
+    function renderFeeTracker() {
+      const labelEl = document.getElementById("feeMonthLabel");
+      if (!labelEl) return;
+      labelEl.textContent = `${MONTHS[feeMonth]} ${feeYear}`;
+      const mKey = getMonthKey(feeYear, feeMonth);
+      let collected = 0, paidCount = 0;
+
+      if (payments[mKey]) {
+        const vals = Object.values(payments[mKey]);
+        vals.forEach(p => { collected += Number(p.amount) || 0; paidCount++; });
+      } else {
+        // Fallback: count members who joined in this month
+        members.forEach(m => {
+          if (m.joinDate && m.joinDate.startsWith(mKey)) {
+            collected += Number(m.fees) || 0;
+            paidCount++;
+          }
+        });
+      }
+
+      let pending = 0, pendingCount = 0;
+      members.forEach(m => {
+        if (getStatus(m.expiryDate).key === "expired") {
+          pending += Number(m.fees) || 0;
+          pendingCount++;
+        }
+      });
+
+      document.getElementById("feeCollected").textContent = `₹${collected.toLocaleString("en-IN")}`;
+      document.getElementById("feeCollectedCount").textContent = `${paidCount} paid`;
+      document.getElementById("feePending").textContent = `₹${pending.toLocaleString("en-IN")}`;
+      document.getElementById("feePendingCount").textContent = `${pendingCount} expired`;
+    }
+
     async function markPresent(memberId) {
       const today = getToday();
       if (!attendance[today]) attendance[today] = {};
@@ -510,6 +619,39 @@
       document.getElementById("attTodayDate").textContent = today;
       document.getElementById("attPresentCount").textContent = Object.keys(todayMap).length;
       document.getElementById("attTotalCount").textContent = members.length;
+
+      // 3-Day Absent Alert Logic (active members who haven't checked in for 3+ days)
+      const absentMembers = [];
+      members.forEach(m => {
+        if (getStatus(m.expiryDate).key === "expired") return;
+        const info = getLastPresentInfo(m.id);
+        if (info && info.diffDays >= 3) {
+          absentMembers.push({ ...m, diffDays: info.diffDays, lastDate: info.lastDate });
+        }
+      });
+      absentMembers.sort((a, b) => b.diffDays - a.diffDays);
+
+      const alertSec = document.getElementById("absentAlertSection");
+      const alertList = document.getElementById("absentAlertList");
+      if (absentMembers.length > 0) {
+        alertSec.classList.remove("hidden");
+        document.getElementById("absentAlertCount").textContent = absentMembers.length;
+        alertList.innerHTML = absentMembers.map(m => {
+          const msg = `Namaste ${m.name} ji, ${GYM_NAME} se message hai. Aap ${m.diffDays} din se gym nahi aaye, sab theek hai na? Kal se wapas start karein! 💪`;
+          const waUrl = `https://wa.me/91${m.phone}?text=${encodeURIComponent(msg)}`;
+          return `
+            <div class="bg-slate-900/90 border border-amber-500/25 rounded-xl p-2.5 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-white">${m.name} <span class="text-[10px] text-amber-400">(${m.diffDays}d absent)</span></p>
+                <p class="text-[10px] text-slate-400">Last Present: ${m.lastDate}</p>
+              </div>
+              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap">WA Alert</a>
+            </div>
+          `;
+        }).join("");
+      } else {
+        alertSec.classList.add("hidden");
+      }
 
       const filtered = members.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
       const listEl = document.getElementById("attendanceList");
@@ -537,6 +679,98 @@
       }).join("");
     }
 
+    // Digital Member ID Card (Canvas PNG Generator)
+    function openIdCard(memberId) {
+      const m = members.find(x => x.id === memberId);
+      if (!m) return;
+      currentIdCardName = `${m.name.toLowerCase().replace(/\s+/g, "-")}-id-card.png`;
+      const st = getStatus(m.expiryDate);
+
+      const canvas = document.getElementById("idCardCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 720, 440);
+      grad.addColorStop(0, "#0f172a");
+      grad.addColorStop(1, "#020617");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 720, 440);
+
+      // Gold border
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, 684, 404);
+
+      // Inner subtle border
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 28, 664, 384);
+
+      // Header
+      ctx.fillStyle = "#f59e0b";
+      ctx.font = "bold 34px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MJ FITNESS CLUB", 360, 88);
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 16px system-ui, sans-serif";
+      ctx.fillText("BAYTU  •  OFFICIAL MEMBER ID CARD", 360, 116);
+
+      // Divider
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(70, 138);
+      ctx.lineTo(650, 138);
+      ctx.stroke();
+
+      // Member Details
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText("MEMBER NAME", 70, 185);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 30px system-ui, sans-serif";
+      ctx.fillText(m.name.toUpperCase(), 70, 222);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText("PHONE", 70, 272);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText(m.phone, 70, 300);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText("PLAN & FEES", 390, 272);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 390, 300);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px system-ui, sans-serif";
+      ctx.fillText("VALIDITY", 70, 352);
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(`${m.joinDate}  to  ${m.expiryDate}`, 70, 380);
+
+      // Status Pill
+      ctx.textAlign = "right";
+      ctx.fillStyle = st.key === "expired" ? "#ef4444" : "#10b981";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(st.key === "expired" ? "● EXPIRED" : "● ACTIVE MEMBER", 648, 380);
+
+      showModal("idCardModal");
+    }
+
+    function downloadIdCard() {
+      const canvas = document.getElementById("idCardCanvas");
+      const a = document.createElement("a");
+      a.download = currentIdCardName;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
+
     // MONTHLY REPORTS LOGIC
     function changeReportMonth(delta) {
       reportMonth += delta;
@@ -555,21 +789,19 @@
 
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(year, month, d);
-        if (dt > today) break; // Future dates not counted
+        if (dt > today) break;
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const label = `${String(d).padStart(2, "0")} ${SHORT_MONTHS[month]}`;
         const isSunday = dt.getDay() === 0;
         const time = attendance[dateStr] && attendance[dateStr][memberId];
 
         if (time) {
-          present++;
-          pDates.push(label);
+          present++; pDates.push(label);
           rows.push({ label, status: "Present ✓", cls: "text-emerald-400 font-bold", time });
         } else if (isSunday) {
           rows.push({ label, status: "Sunday (Off)", cls: "text-slate-500", time: "—" });
         } else {
-          absent++;
-          aDates.push(label);
+          absent++; aDates.push(label);
           rows.push({ label, status: "Absent ✗", cls: "text-red-400 font-semibold", time: "—" });
         }
       }
@@ -655,6 +887,7 @@
     }
 
     function renderMembers() {
+      renderFeeTracker();
       const q = document.getElementById("searchInput").value.toLowerCase().trim();
       const listEl = document.getElementById("memberList");
       const todayMap = attendance[getToday()] || {};
@@ -699,10 +932,11 @@
               </div>
               <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border whitespace-nowrap ${st.cls}">${st.label}</span>
             </div>
-            <div class="grid grid-cols-4 gap-2 pt-1">
-              <button onclick="markPresent('${m.id}')" class="text-xs font-bold py-2 rounded-xl ${isPresent ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-slate-800 text-slate-200 border border-slate-700"}">${isPresent ? "P ✓" : "Present"}</button>
-              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2 rounded-xl text-center">WA</a>
-              <button onclick="renewMember('${m.id}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold py-2 rounded-xl">Renew</button>
+            <div class="grid grid-cols-5 gap-1.5 pt-1">
+              <button onclick="markPresent('${m.id}')" class="text-[11px] font-bold py-2 rounded-xl ${isPresent ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40" : "bg-slate-800 text-slate-200 border border-slate-700"}">${isPresent ? "P ✓" : "Present"}</button>
+              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-2 rounded-xl text-center">WA</a>
+              <button onclick="renewMember('${m.id}')" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold py-2 rounded-xl">Renew</button>
+              <button onclick="openIdCard('${m.id}')" class="bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-[11px] font-bold py-2 rounded-xl">🆔 Card</button>
               <div class="flex gap-1">
                 <button onclick="editMember('${m.id}')" class="flex-1 bg-slate-800 text-slate-200 text-xs py-2 rounded-xl">✏️</button>
                 <button onclick="deleteMember('${m.id}')" class="flex-1 bg-slate-800 text-red-400 text-xs py-2 rounded-xl">🗑️</button>
@@ -726,7 +960,9 @@
     function autoFee() { document.getElementById("mFees").value = DEFAULT_FEES[document.getElementById("mPlan").value] || 800; }
 
     async function saveMember() {
-      const id = document.getElementById("editId").value || ("m" + Date.now());
+      const editId = document.getElementById("editId").value;
+      const isNew = !editId;
+      const id = editId || ("m" + Date.now());
       const name = document.getElementById("mName").value.trim();
       const phone = document.getElementById("mPhone").value.trim();
       const plan = Number(document.getElementById("mPlan").value);
@@ -742,6 +978,7 @@
       closeModal("memberModal");
       renderMembers(); renderAttendance(); renderReports();
       await saveMemberToCloud(memberObj);
+      if (isNew) await savePaymentToCloud(memberObj, joinDate);
     }
 
     function editMember(id) {
@@ -758,11 +995,12 @@
 
     async function renewMember(id) {
       const m = members.find(x => x.id === id); if (!m) return;
-      if (!confirm(`${m.name} ki membership +${m.plan} Month renew karein?`)) return;
+      if (!confirm(`${m.name} ki membership +${m.plan} Month renew karein? (₹${m.fees} is mahine ki income mein judega)`)) return;
       const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : getToday();
       m.expiryDate = addMonths(base, m.plan);
-      renderMembers();
       await saveMemberToCloud(m);
+      await savePaymentToCloud(m, getToday());
+      renderMembers();
     }
 
     async function deleteMember(id) {
@@ -792,7 +1030,7 @@
     }
 
     function exportBackup() {
-      const blob = new Blob([JSON.stringify({ members, settings, attendance }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({ members, payments, settings, attendance }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
       a.download = `mj-fitness-baytu-backup-${getToday()}.json`; a.click();
     }
