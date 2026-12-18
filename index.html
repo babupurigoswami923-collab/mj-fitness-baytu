@@ -190,7 +190,7 @@
     </nav>
   </div>
 
-  <!-- DIGITAL MEMBER ID CARD MODAL -->
+  <!-- DIGITAL MEMBER ID CARD MODAL (WITH CAMERA PHOTO) -->
   <div id="idCardModal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
     <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-center">
@@ -198,9 +198,11 @@
         <button onclick="closeModal('idCardModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
       </div>
       <canvas id="idCardCanvas" width="720" height="440" class="w-full rounded-xl border border-amber-500/40 shadow-xl"></canvas>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-xs">⬇️ Download PNG</button>
-        <button onclick="closeModal('idCardModal')" class="bg-slate-800 text-slate-200 font-bold py-2.5 rounded-xl text-xs">Close</button>
+      <input id="idPhotoInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleIdPhotoSelect(event)" />
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="document.getElementById('idPhotoInput').click()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold py-2.5 rounded-xl text-[11px]">📷 Photo</button>
+        <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-[11px]">⬇️ Download</button>
+        <button onclick="closeModal('idCardModal')" class="bg-slate-800 text-slate-300 font-bold py-2.5 rounded-xl text-[11px]">Close</button>
       </div>
     </div>
   </div>
@@ -349,6 +351,7 @@
     let feeYear = new Date().getFullYear();
     let feeMonth = new Date().getMonth();
     let currentIdCardName = "member-card";
+    let currentIdCardMemberId = null;
     const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
     function getToday() {
@@ -572,7 +575,6 @@
         const vals = Object.values(payments[mKey]);
         vals.forEach(p => { collected += Number(p.amount) || 0; paidCount++; });
       } else {
-        // Fallback: count members who joined in this month
         members.forEach(m => {
           if (m.joinDate && m.joinDate.startsWith(mKey)) {
             collected += Number(m.fees) || 0;
@@ -620,7 +622,6 @@
       document.getElementById("attPresentCount").textContent = Object.keys(todayMap).length;
       document.getElementById("attTotalCount").textContent = members.length;
 
-      // 3-Day Absent Alert Logic (active members who haven't checked in for 3+ days)
       const absentMembers = [];
       members.forEach(m => {
         if (getStatus(m.expiryDate).key === "expired") return;
@@ -679,88 +680,132 @@
       }).join("");
     }
 
-    // Digital Member ID Card (Canvas PNG Generator)
+    // DIGITAL MEMBER ID CARD WITH CAMERA PHOTO
     function openIdCard(memberId) {
+      currentIdCardMemberId = memberId;
       const m = members.find(x => x.id === memberId);
       if (!m) return;
       currentIdCardName = `${m.name.toLowerCase().replace(/\s+/g, "-")}-id-card.png`;
-      const st = getStatus(m.expiryDate);
+      drawIdCard(m);
+      showModal("idCardModal");
+    }
 
+    function drawIdCard(m) {
+      const st = getStatus(m.expiryDate);
       const canvas = document.getElementById("idCardCanvas");
       const ctx = canvas.getContext("2d");
 
-      // Background
       const grad = ctx.createLinearGradient(0, 0, 720, 440);
       grad.addColorStop(0, "#0f172a");
       grad.addColorStop(1, "#020617");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 720, 440);
 
-      // Gold border
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 6;
       ctx.strokeRect(18, 18, 684, 404);
-
-      // Inner subtle border
       ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
       ctx.lineWidth = 2;
       ctx.strokeRect(28, 28, 664, 384);
 
-      // Header
       ctx.fillStyle = "#f59e0b";
-      ctx.font = "bold 34px system-ui, sans-serif";
+      ctx.font = "bold 32px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("MJ FITNESS CLUB", 360, 88);
-
+      ctx.fillText("MJ FITNESS CLUB", 360, 82);
       ctx.fillStyle = "#cbd5e1";
-      ctx.font = "bold 16px system-ui, sans-serif";
-      ctx.fillText("BAYTU  •  OFFICIAL MEMBER ID CARD", 360, 116);
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("BAYTU  •  OFFICIAL MEMBER ID CARD", 360, 108);
 
-      // Divider
       ctx.strokeStyle = "#334155";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(70, 138);
-      ctx.lineTo(650, 138);
+      ctx.moveTo(60, 128);
+      ctx.lineTo(660, 128);
       ctx.stroke();
 
-      // Member Details
       ctx.textAlign = "left";
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText("MEMBER NAME", 70, 185);
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText("MEMBER NAME", 60, 172);
       ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 30px system-ui, sans-serif";
-      ctx.fillText(m.name.toUpperCase(), 70, 222);
+      ctx.font = "bold 28px system-ui, sans-serif";
+      ctx.fillText(m.name.toUpperCase(), 60, 206);
 
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText("PHONE", 70, 272);
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText("PHONE", 60, 252);
       ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 22px system-ui, sans-serif";
-      ctx.fillText(m.phone, 70, 300);
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(m.phone, 60, 278);
 
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText("PLAN & FEES", 390, 272);
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText("PLAN & FEES", 260, 252);
       ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 22px system-ui, sans-serif";
-      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 390, 300);
+      ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 260, 278);
 
       ctx.fillStyle = "#94a3b8";
-      ctx.font = "16px system-ui, sans-serif";
-      ctx.fillText("VALIDITY", 70, 352);
+      ctx.font = "14px system-ui, sans-serif";
+      ctx.fillText("VALIDITY", 60, 326);
       ctx.fillStyle = "#fbbf24";
-      ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(`${m.joinDate}  to  ${m.expiryDate}`, 70, 380);
+      ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.fillText(`${m.joinDate} to ${m.expiryDate}`, 60, 352);
 
-      // Status Pill
-      ctx.textAlign = "right";
       ctx.fillStyle = st.key === "expired" ? "#ef4444" : "#10b981";
-      ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(st.key === "expired" ? "● EXPIRED" : "● ACTIVE MEMBER", 648, 380);
+      ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.fillText(st.key === "expired" ? "● EXPIRED" : "● ACTIVE MEMBER", 60, 386);
 
-      showModal("idCardModal");
+      const px = 490, py = 158, pw = 160, ph = 195;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(px, py, pw, ph);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(px, py, pw, ph);
+
+      if (m.photo) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, px + 2, py + 2, pw - 4, ph - 4);
+        };
+        img.src = m.photo;
+      } else {
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("NO PHOTO", px + pw / 2, py + ph / 2);
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText("Tap 📷 Photo", px + pw / 2, py + ph / 2 + 22);
+      }
+    }
+
+    function handleIdPhotoSelect(event) {
+      const file = event.target.files[0];
+      if (!file || !currentIdCardMemberId) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const tempCanvas = document.createElement("canvas");
+          const maxSize = 300;
+          let w = img.width, h = img.height;
+          if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
+          else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
+          tempCanvas.width = w;
+          tempCanvas.height = h;
+          tempCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = tempCanvas.toDataURL("image/jpeg", 0.72);
+
+          const m = members.find(x => x.id === currentIdCardMemberId);
+          if (!m) return;
+          m.photo = dataUrl;
+          drawIdCard(m);
+          await saveMemberToCloud(m);
+          event.target.value = "";
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
     function downloadIdCard() {
@@ -970,7 +1015,12 @@
       const joinDate = document.getElementById("mJoin").value || getToday();
       if (!name || phone.length < 10) { alert("Kripya sahi naam aur 10-digit WhatsApp number daalein."); return; }
 
-      const memberObj = { id, name, phone, plan, fees, joinDate, expiryDate: addMonths(joinDate, plan) };
+      const existing = members.find(m => m.id === id);
+      const memberObj = {
+        id, name, phone, plan, fees, joinDate,
+        expiryDate: addMonths(joinDate, plan),
+        photo: existing && existing.photo ? existing.photo : ""
+      };
       const idx = members.findIndex(m => m.id === id);
       if (idx > -1) members[idx] = memberObj;
       else members.push(memberObj);
