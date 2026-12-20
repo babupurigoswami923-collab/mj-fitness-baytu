@@ -877,7 +877,7 @@
     }
 
     // =========================================================================
-    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (BLENDS WHITE BG OF logo.png)
+    // METALLIC GOLD ID CARD (PHOTO TOP-RIGHT + OFFICIAL SEAL BOTTOM-RIGHT + logo.png)
     // =========================================================================
     function openIdCard(memberId) {
       currentIdCardMemberId = memberId;
@@ -899,6 +899,42 @@
       });
     }
 
+    function drawGymSeal(ctx, sx, sy) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(-0.18);
+
+      // Outer double ring (official stamp look)
+      ctx.strokeStyle = "#3a2705";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.stroke();
+
+      // Inner subtle tint
+      ctx.fillStyle = "rgba(58, 39, 5, 0.08)";
+      ctx.beginPath(); ctx.arc(0, 0, 64, 0, Math.PI * 2); ctx.fill();
+
+      // Seal text
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2b1c03";
+      ctx.font = "900 13px system-ui, sans-serif";
+      ctx.fillText("★ MJ FITNESS CLUB ★", 0, -24);
+
+      ctx.strokeStyle = "#3a2705";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-48, -12); ctx.lineTo(48, -12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-48, 22); ctx.lineTo(48, 22); ctx.stroke();
+
+      ctx.font = "900 21px Georgia, serif";
+      ctx.fillText("BAYTU", 0, 12);
+
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.fillText("OFFICIAL SEAL", 0, 40);
+
+      ctx.restore();
+    }
+
     function drawGoldCardContent(ctx, m, W, H) {
       const st = getStatus(m.expiryDate);
 
@@ -906,17 +942,17 @@
       ctx.textAlign = "center";
       ctx.fillStyle = "#3a2705";
       ctx.font = "900 44px Georgia, serif";
-      ctx.fillText("MJ FITNESS CLUB", W / 2, 92);
+      ctx.fillText("MJ FITNESS CLUB", W / 2, 90);
       ctx.fillStyle = "#5c3f09";
       ctx.font = "bold 18px system-ui, sans-serif";
-      ctx.fillText("BAYTU  •  OFFICIAL GOLD MEMBER CARD", W / 2, 124);
+      ctx.fillText("BAYTU  •  OFFICIAL GOLD MEMBER CARD", W / 2, 122);
 
       ctx.strokeStyle = "#6e4e11";
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(70, 144); ctx.lineTo(W - 70, 144); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(70, 142); ctx.lineTo(W - 70, 142); ctx.stroke();
 
       // EMV Gold Chip (Left)
-      const cx = 68, cy = 180, cw = 96, ch = 72;
+      const cx = 68, cy = 172, cw = 96, ch = 72;
       const chipGrad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
       chipGrad.addColorStop(0, "#d4af37"); chipGrad.addColorStop(0.5, "#fff2b2"); chipGrad.addColorStop(1, "#9a7418");
       ctx.fillStyle = chipGrad;
@@ -930,34 +966,37 @@
       ctx.moveTo(cx, cy + 48); ctx.lineTo(cx + cw, cy + 48);
       ctx.stroke();
 
-      // Member Details
+      // Member Details (Left Side)
       ctx.textAlign = "left";
       ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText("MEMBER NAME", 68, 294);
+      ctx.fillText("MEMBER NAME", 68, 290);
       ctx.fillStyle = "#241703"; ctx.font = "900 32px system-ui, sans-serif";
-      ctx.fillText(m.name.toUpperCase(), 68, 330);
+      ctx.fillText(m.name.toUpperCase(), 68, 326);
 
       ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText("PHONE", 68, 376);
+      ctx.fillText("PHONE", 68, 372);
       ctx.fillStyle = "#241703"; ctx.font = "bold 22px system-ui, sans-serif";
-      ctx.fillText(`+91 ${m.phone}`, 68, 404);
+      ctx.fillText(`+91 ${m.phone}`, 68, 400);
 
       ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText("PLAN & FEES", 310, 376);
+      ctx.fillText("PLAN & FEES", 310, 372);
       ctx.fillStyle = "#241703"; ctx.font = "bold 22px system-ui, sans-serif";
-      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 310, 404);
+      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 310, 400);
 
       ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText("VALIDITY", 68, 448);
+      ctx.fillText("VALIDITY", 68, 444);
       ctx.fillStyle = "#241703"; ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(`${formatDMY(m.joinDate)} TO ${formatDMY(m.expiryDate)}`, 68, 476);
+      ctx.fillText(`${formatDMY(m.joinDate)} TO ${formatDMY(m.expiryDate)}`, 68, 472);
 
       ctx.fillStyle = st.key === "expired" ? "#991b1b" : "#065f46";
       ctx.font = "900 20px system-ui, sans-serif";
-      ctx.fillText(st.key === "expired" ? "● STATUS: EXPIRED" : "● STATUS: ACTIVE MEMBER", 68, 512);
+      ctx.fillText(st.key === "expired" ? "● STATUS: EXPIRED" : "● STATUS: ACTIVE MEMBER", 68, 510);
 
-      // Photo Box
-      const px = 288, py = 165, pw = 135, ph = 158;
+      // Official Gym Seal (Bottom Right)
+      drawGymSeal(ctx, 735, 438);
+
+      // Member Photo Box (Top Right, directly above the seal)
+      const px = 660, py = 162, pw = 150, ph = 180;
       ctx.fillStyle = "#2b1f09";
       ctx.fillRect(px, py, pw, ph);
       ctx.strokeStyle = "#4b350b";
@@ -976,15 +1015,6 @@
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillText("Tap 📷 Photo", px + pw / 2, py + ph / 2 + 20);
       }
-
-      // Signature line
-      ctx.textAlign = "center";
-      ctx.strokeStyle = "#4b350b";
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(640, 488); ctx.lineTo(830, 488); ctx.stroke();
-      ctx.fillStyle = "#4b350b";
-      ctx.font = "bold 13px system-ui, sans-serif";
-      ctx.fillText("OWNER SIGNATURE", 735, 510);
     }
 
     function drawGoldIdCard(m) {
@@ -1018,21 +1048,20 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(30, 30, W - 60, H - 60);
 
-      // Real logo.png Watermark (multiply removes white background cleanly)
+      // Real logo.png Watermark (center-right background, multiply removes white bg)
       const logoImg = new Image();
-      logoImg.crossOrigin = "anonymous";
       logoImg.onload = () => {
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
-        ctx.globalAlpha = 0.55;
-        ctx.drawImage(logoImg, 470, 145, 360, 340);
+        ctx.globalAlpha = 0.45;
+        ctx.drawImage(logoImg, 290, 155, 340, 340);
         ctx.restore();
         drawGoldCardContent(ctx, m, W, H);
       };
       logoImg.onerror = () => {
         drawGoldCardContent(ctx, m, W, H);
       };
-      logoImg.src = "logo.png?v=2";
+      logoImg.src = "logo.png?v=3";
     }
 
     function handleIdPhotoSelect(event) {
