@@ -877,7 +877,7 @@
     }
 
     // =========================================================================
-    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (USES REAL logo.png)
+    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (BLENDS WHITE BG OF logo.png)
     // =========================================================================
     function openIdCard(memberId) {
       currentIdCardMemberId = memberId;
@@ -1018,11 +1018,13 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(30, 30, W - 60, H - 60);
 
-      // Real logo.png Watermark (Right Side)
+      // Real logo.png Watermark (multiply removes white background cleanly)
       const logoImg = new Image();
+      logoImg.crossOrigin = "anonymous";
       logoImg.onload = () => {
         ctx.save();
-        ctx.globalAlpha = 0.28;
+        ctx.globalCompositeOperation = "multiply";
+        ctx.globalAlpha = 0.55;
         ctx.drawImage(logoImg, 470, 145, 360, 340);
         ctx.restore();
         drawGoldCardContent(ctx, m, W, H);
@@ -1030,7 +1032,7 @@
       logoImg.onerror = () => {
         drawGoldCardContent(ctx, m, W, H);
       };
-      logoImg.src = "logo.png";
+      logoImg.src = "logo.png?v=2";
     }
 
     function handleIdPhotoSelect(event) {
