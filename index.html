@@ -77,7 +77,7 @@
 
     <!-- TAB 1: MEMBERS + MONTHLY INCOME TRACKER -->
     <main id="tabMembers" class="p-4 space-y-4">
-      <!-- Monthly Income / Fees Tracker -->
+      <!-- Monthly Income / Fees Tracker (Clickable Cards) -->
       <div class="card rounded-2xl p-3.5 space-y-3 border-amber-500/20">
         <div class="flex items-center justify-between">
           <button onclick="changeFeeMonth(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-bold">◀</button>
@@ -85,16 +85,22 @@
           <button onclick="changeFeeMonth(1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-bold">▶</button>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3">
-            <p class="text-[10px] text-emerald-400 uppercase font-semibold">Collected</p>
+          <button onclick="openCollectedModal()" class="text-left bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 rounded-xl p-3 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] text-emerald-400 uppercase font-semibold">Collected</p>
+              <span class="text-[10px] text-emerald-400/80">View ›</span>
+            </div>
             <p id="feeCollected" class="text-xl font-extrabold text-emerald-400 mt-0.5">₹0</p>
             <p id="feeCollectedCount" class="text-[10px] text-slate-400 mt-0.5">0 paid</p>
-          </div>
-          <div class="bg-red-500/10 border border-red-500/25 rounded-xl p-3">
-            <p class="text-[10px] text-red-400 uppercase font-semibold">Pending</p>
+          </button>
+          <button onclick="openPendingModal()" class="text-left bg-red-500/10 hover:bg-red-500/15 border border-red-500/25 rounded-xl p-3 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between">
+              <p class="text-[10px] text-red-400 uppercase font-semibold">Pending</p>
+              <span class="text-[10px] text-red-400/80">View ›</span>
+            </div>
             <p id="feePending" class="text-xl font-extrabold text-red-400 mt-0.5">₹0</p>
             <p id="feePendingCount" class="text-[10px] text-slate-400 mt-0.5">0 expired</p>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -188,6 +194,46 @@
         <button onclick="switchTab('reports')" id="navReports" class="py-3 text-xs font-bold text-slate-400 border-t-2 border-transparent">📊 Reports</button>
       </div>
     </nav>
+  </div>
+
+  <!-- COLLECTED FEES HISTORY MODAL -->
+  <div id="collectedModal" class="fixed inset-0 z-50 bg-black/80 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 flex flex-col max-h-[85vh] space-y-3">
+      <div class="flex justify-between items-start pb-2.5 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-extrabold text-emerald-400">Collected Fees Details</h2>
+          <p id="cmSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('collectedModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-3 flex items-center justify-between">
+        <span class="text-xs text-emerald-300 font-semibold">Total Collected</span>
+        <span id="cmTotal" class="text-lg font-extrabold text-emerald-400">₹0</span>
+      </div>
+      <input id="cmSearch" oninput="renderCollectedList()" type="text" placeholder="🔍 Naam se payment search karein..."
+        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+      <div id="cmList" class="overflow-y-auto flex-1 space-y-2 pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- PENDING FEES MODAL -->
+  <div id="pendingModal" class="fixed inset-0 z-50 bg-black/80 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 flex flex-col max-h-[85vh] space-y-3">
+      <div class="flex justify-between items-start pb-2.5 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-extrabold text-red-400">Pending & Expired Fees</h2>
+          <p id="pmSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('pendingModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="bg-red-500/10 border border-red-500/25 rounded-xl p-3 flex items-center justify-between">
+        <span class="text-xs text-red-300 font-semibold">Total Pending</span>
+        <span id="pmTotal" class="text-lg font-extrabold text-red-400">₹0</span>
+      </div>
+      <input id="pmSearch" oninput="renderPendingList()" type="text" placeholder="🔍 Expired member search karein..."
+        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-red-500" />
+      <div id="pmList" class="overflow-y-auto flex-1 space-y-2 pr-0.5"></div>
+    </div>
   </div>
 
   <!-- DIGITAL MEMBER ID CARD MODAL (WITH CAMERA PHOTO) -->
@@ -358,6 +404,12 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     }
+    function formatDMY(dateStr) {
+      if (!dateStr) return "—";
+      const parts = dateStr.split("-");
+      if (parts.length !== 3) return dateStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
     function getMonthKey(y, m) { return `${y}-${String(m+1).padStart(2,"0")}`; }
     function getTimeNow() { return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
     function addMonths(dateStr, months) {
@@ -439,10 +491,14 @@
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(member)
       });
     }
-    async function savePaymentToCloud(member, dateStr) {
+    async function savePaymentToCloud(member, dateStr, validTillStr) {
       const mKey = dateStr.slice(0, 7);
       const pId = `${member.id}_${dateStr}`;
-      const payObj = { id: pId, memberId: member.id, name: member.name, amount: member.fees, date: dateStr };
+      const validTill = validTillStr || addMonths(dateStr, member.plan);
+      const payObj = {
+        id: pId, memberId: member.id, name: member.name,
+        amount: member.fees, date: dateStr, validTill: validTill, plan: member.plan
+      };
       if (!payments[mKey]) payments[mKey] = {};
       payments[mKey][pId] = payObj;
       await fetch(`${DB_URL}/payments/${mKey}/${pId}.json`, {
@@ -557,31 +613,42 @@
       if (tab !== "members") loadFromCloud();
     }
 
-    // Monthly Fee Tracker
+    // Monthly Fee Tracker + Detailed Collected / Pending Modals
     function changeFeeMonth(delta) {
       feeMonth += delta;
       if (feeMonth < 0) { feeMonth = 11; feeYear--; }
       if (feeMonth > 11) { feeMonth = 0; feeYear++; }
       renderFeeTracker();
     }
+    function getMonthPaymentsList(mKey) {
+      if (payments[mKey]) {
+        return Object.values(payments[mKey]).map(p => {
+          const m = members.find(x => x.id === p.memberId);
+          const validTill = p.validTill || (m ? m.expiryDate : addMonths(p.date, p.plan || 1));
+          return { ...p, validTill };
+        }).sort((a, b) => new Date(b.date) - new Date(a.date));
+      }
+      // Fallback for older records before payments node
+      return members
+        .filter(m => m.joinDate && m.joinDate.startsWith(mKey))
+        .map(m => ({
+          id: `${m.id}_${m.joinDate}`,
+          memberId: m.id,
+          name: m.name,
+          amount: m.fees,
+          date: m.joinDate,
+          validTill: m.expiryDate,
+          plan: m.plan
+        }));
+    }
     function renderFeeTracker() {
       const labelEl = document.getElementById("feeMonthLabel");
       if (!labelEl) return;
       labelEl.textContent = `${MONTHS[feeMonth]} ${feeYear}`;
       const mKey = getMonthKey(feeYear, feeMonth);
-      let collected = 0, paidCount = 0;
-
-      if (payments[mKey]) {
-        const vals = Object.values(payments[mKey]);
-        vals.forEach(p => { collected += Number(p.amount) || 0; paidCount++; });
-      } else {
-        members.forEach(m => {
-          if (m.joinDate && m.joinDate.startsWith(mKey)) {
-            collected += Number(m.fees) || 0;
-            paidCount++;
-          }
-        });
-      }
+      const list = getMonthPaymentsList(mKey);
+      let collected = 0;
+      list.forEach(p => { collected += Number(p.amount) || 0; });
 
       let pending = 0, pendingCount = 0;
       members.forEach(m => {
@@ -592,9 +659,89 @@
       });
 
       document.getElementById("feeCollected").textContent = `₹${collected.toLocaleString("en-IN")}`;
-      document.getElementById("feeCollectedCount").textContent = `${paidCount} paid`;
+      document.getElementById("feeCollectedCount").textContent = `${list.length} paid`;
       document.getElementById("feePending").textContent = `₹${pending.toLocaleString("en-IN")}`;
       document.getElementById("feePendingCount").textContent = `${pendingCount} expired`;
+    }
+
+    function openCollectedModal() {
+      document.getElementById("cmSearch").value = "";
+      document.getElementById("cmSubtitle").textContent = `${MONTHS[feeMonth]} ${feeYear} • Payment History`;
+      renderCollectedList();
+      showModal("collectedModal");
+    }
+    function renderCollectedList() {
+      const mKey = getMonthKey(feeYear, feeMonth);
+      const q = document.getElementById("cmSearch").value.toLowerCase().trim();
+      const all = getMonthPaymentsList(mKey);
+      const total = all.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      document.getElementById("cmTotal").textContent = `₹${total.toLocaleString("en-IN")}`;
+
+      const filtered = all.filter(p => (p.name || "").toLowerCase().includes(q));
+      const box = document.getElementById("cmList");
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-400">Is mahine koi payment record nahi mila.</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(p => `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-sm font-bold text-white">${p.name}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${formatDMY(p.date)} <span class="text-slate-600">→</span> ${formatDMY(p.validTill)}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-extrabold text-emerald-400">₹${Number(p.amount).toLocaleString("en-IN")}</p>
+            <p class="text-[10px] text-slate-500">${p.plan ? p.plan + " Month" : "Paid"}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openPendingModal() {
+      document.getElementById("pmSearch").value = "";
+      document.getElementById("pmSubtitle").textContent = `Overdue / Expired Memberships`;
+      renderPendingList();
+      showModal("pendingModal");
+    }
+    function renderPendingList() {
+      const q = document.getElementById("pmSearch").value.toLowerCase().trim();
+      const expired = members
+        .filter(m => getStatus(m.expiryDate).key === "expired")
+        .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+      const total = expired.reduce((s, m) => s + (Number(m.fees) || 0), 0);
+      document.getElementById("pmTotal").textContent = `₹${total.toLocaleString("en-IN")}`;
+
+      const filtered = expired.filter(m => m.name.toLowerCase().includes(q) || m.phone.includes(q));
+      const box = document.getElementById("pmList");
+      if (filtered.length === 0) {
+        box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-center text-xs text-emerald-400">🎉 Koi pending/expired fees nahi hai!</div>`;
+        return;
+      }
+      box.innerHTML = filtered.map(m => {
+        const overdue = Math.abs(daysLeft(m.expiryDate));
+        const upiText = settings.upi ? `\nUPI ID: ${settings.upi}` : "";
+        const msg = `Namaste ${m.name} ji, *${GYM_NAME}* se message hai.\n\nAapki gym membership *${formatDMY(m.expiryDate)}* ko expire ho chuki hai.\nKripya ₹${m.fees} fees jama karwa kar renew karwayein.${upiText}\n\nDhanyawad! 💪`;
+        const waUrl = `https://wa.me/91${m.phone}?text=${encodeURIComponent(msg)}`;
+        return `
+          <div class="bg-slate-900/90 border border-red-500/25 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-bold text-white">${m.name}</p>
+                <p class="text-[11px] text-slate-400">Expiry: ${formatDMY(m.expiryDate)} • <span class="text-red-400 font-semibold">${overdue}d overdue</span></p>
+              </div>
+              <p class="text-sm font-extrabold text-red-400">₹${Number(m.fees).toLocaleString("en-IN")}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="${waUrl}" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-2 rounded-lg text-center">📲 WA Reminder</a>
+              <button onclick="markPaidFromPending('${m.id}')" class="btn-gold text-[11px] font-extrabold py-2 rounded-lg">✅ Mark Paid / Renew</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+    async function markPaidFromPending(id) {
+      await renewMember(id);
+      renderPendingList();
     }
 
     async function markPresent(memberId) {
@@ -1016,9 +1163,10 @@
       if (!name || phone.length < 10) { alert("Kripya sahi naam aur 10-digit WhatsApp number daalein."); return; }
 
       const existing = members.find(m => m.id === id);
+      const expiryDate = addMonths(joinDate, plan);
       const memberObj = {
         id, name, phone, plan, fees, joinDate,
-        expiryDate: addMonths(joinDate, plan),
+        expiryDate,
         photo: existing && existing.photo ? existing.photo : ""
       };
       const idx = members.findIndex(m => m.id === id);
@@ -1028,7 +1176,7 @@
       closeModal("memberModal");
       renderMembers(); renderAttendance(); renderReports();
       await saveMemberToCloud(memberObj);
-      if (isNew) await savePaymentToCloud(memberObj, joinDate);
+      if (isNew) await savePaymentToCloud(memberObj, joinDate, expiryDate);
     }
 
     function editMember(id) {
@@ -1046,10 +1194,11 @@
     async function renewMember(id) {
       const m = members.find(x => x.id === id); if (!m) return;
       if (!confirm(`${m.name} ki membership +${m.plan} Month renew karein? (₹${m.fees} is mahine ki income mein judega)`)) return;
-      const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : getToday();
+      const today = getToday();
+      const base = daysLeft(m.expiryDate) >= 0 ? m.expiryDate : today;
       m.expiryDate = addMonths(base, m.plan);
       await saveMemberToCloud(m);
-      await savePaymentToCloud(m, getToday());
+      await savePaymentToCloud(m, today, m.expiryDate);
       renderMembers();
     }
 
