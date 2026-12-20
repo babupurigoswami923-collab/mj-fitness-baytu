@@ -34,10 +34,8 @@
       </div>
       <div id="ciStatus" class="text-[11px] text-slate-400">Members load ho rahe hain...</div>
 
-      <!-- Locked Box if already checked in today from this phone -->
       <div id="ciLockedBox" class="hidden rounded-xl p-4 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-sm font-semibold space-y-1"></div>
 
-      <!-- Search Box -->
       <div id="ciFormArea" class="space-y-3">
         <input id="ciSearch" oninput="renderCheckinSuggestions()" type="text" placeholder="Apna naam type karein..."
           class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-amber-500" />
@@ -77,7 +75,6 @@
 
     <!-- TAB 1: MEMBERS + MONTHLY INCOME TRACKER -->
     <main id="tabMembers" class="p-4 space-y-4">
-      <!-- Monthly Income / Fees Tracker (Clickable Cards) -->
       <div class="card rounded-2xl p-3.5 space-y-3 border-amber-500/20">
         <div class="flex items-center justify-between">
           <button onclick="changeFeeMonth(-1)" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded-lg text-xs font-bold">◀</button>
@@ -150,7 +147,6 @@
         </button>
       </div>
 
-      <!-- 3-Day Absent Alert Box -->
       <div id="absentAlertSection" class="hidden card rounded-2xl p-3.5 border-amber-500/40 bg-amber-500/5 space-y-2.5">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-extrabold text-amber-400">⚠️ 3+ Din se Absent (<span id="absentAlertCount">0</span>)</h3>
@@ -186,7 +182,6 @@
       ＋ Add Member
     </button>
 
-    <!-- BOTTOM NAV (3 TABS) -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-t border-slate-800">
       <div class="max-w-lg mx-auto grid grid-cols-3">
         <button onclick="switchTab('members')" id="navMembers" class="py-3 text-xs font-bold text-amber-400 border-t-2 border-amber-400">👥 Members</button>
@@ -236,19 +231,34 @@
     </div>
   </div>
 
-  <!-- DIGITAL MEMBER ID CARD MODAL (WITH CAMERA PHOTO) -->
+  <!-- GOLD AMERICAN EXPRESS STYLE DIGITAL ID CARD MODAL -->
   <div id="idCardModal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
     <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
       <div class="flex justify-between items-center">
-        <h2 class="text-base font-bold text-amber-400">Digital Member ID Card</h2>
+        <h2 class="text-base font-bold text-amber-400">Gold Member ID Card</h2>
         <button onclick="closeModal('idCardModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
       </div>
-      <canvas id="idCardCanvas" width="720" height="440" class="w-full rounded-xl border border-amber-500/40 shadow-xl"></canvas>
+      <canvas id="idCardCanvas" width="900" height="560" class="w-full rounded-xl shadow-2xl border border-amber-500/40"></canvas>
       <input id="idPhotoInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleIdPhotoSelect(event)" />
       <div class="grid grid-cols-3 gap-2">
         <button onclick="document.getElementById('idPhotoInput').click()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold py-2.5 rounded-xl text-[11px]">📷 Photo</button>
         <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-[11px]">⬇️ Download</button>
-        <button onclick="closeModal('idCardModal')" class="bg-slate-800 text-slate-300 font-bold py-2.5 rounded-xl text-[11px]">Close</button>
+        <button onclick="openSlipFromMember()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-[11px]">🧾 Slip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DARK & GOLD PHOTO PAYMENT SLIP MODAL -->
+  <div id="slipModal" class="fixed inset-0 z-50 bg-black/85 hidden items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="text-base font-bold text-amber-400">Payment Receipt Slip</h2>
+        <button onclick="closeModal('slipModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <canvas id="slipCanvas" width="760" height="720" class="w-full rounded-xl shadow-2xl border border-amber-500/40"></canvas>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="downloadSlip()" class="btn-gold font-extrabold py-2.5 rounded-xl text-xs">⬇️ Download Slip</button>
+        <a id="slipWaBtn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs text-center flex items-center justify-center">📲 Send WhatsApp</a>
       </div>
     </div>
   </div>
@@ -398,6 +408,7 @@
     let feeMonth = new Date().getMonth();
     let currentIdCardName = "member-card";
     let currentIdCardMemberId = null;
+    let currentSlipName = "payment-slip";
     const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
     function getToday() {
@@ -496,7 +507,7 @@
       const pId = `${member.id}_${dateStr}`;
       const validTill = validTillStr || addMonths(dateStr, member.plan);
       const payObj = {
-        id: pId, memberId: member.id, name: member.name,
+        id: pId, memberId: member.id, name: member.name, phone: member.phone,
         amount: member.fees, date: dateStr, validTill: validTill, plan: member.plan
       };
       if (!payments[mKey]) payments[mKey] = {};
@@ -613,7 +624,6 @@
       if (tab !== "members") loadFromCloud();
     }
 
-    // Monthly Fee Tracker + Detailed Collected / Pending Modals
     function changeFeeMonth(delta) {
       feeMonth += delta;
       if (feeMonth < 0) { feeMonth = 11; feeYear--; }
@@ -625,20 +635,16 @@
         return Object.values(payments[mKey]).map(p => {
           const m = members.find(x => x.id === p.memberId);
           const validTill = p.validTill || (m ? m.expiryDate : addMonths(p.date, p.plan || 1));
-          return { ...p, validTill };
+          const phone = p.phone || (m ? m.phone : "");
+          return { ...p, validTill, phone };
         }).sort((a, b) => new Date(b.date) - new Date(a.date));
       }
-      // Fallback for older records before payments node
       return members
         .filter(m => m.joinDate && m.joinDate.startsWith(mKey))
         .map(m => ({
           id: `${m.id}_${m.joinDate}`,
-          memberId: m.id,
-          name: m.name,
-          amount: m.fees,
-          date: m.joinDate,
-          validTill: m.expiryDate,
-          plan: m.plan
+          memberId: m.id, name: m.name, phone: m.phone,
+          amount: m.fees, date: m.joinDate, validTill: m.expiryDate, plan: m.plan
         }));
     }
     function renderFeeTracker() {
@@ -683,18 +689,24 @@
         box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-400">Is mahine koi payment record nahi mila.</div>`;
         return;
       }
-      box.innerHTML = filtered.map(p => `
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-sm font-bold text-white">${p.name}</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">${formatDMY(p.date)} <span class="text-slate-600">→</span> ${formatDMY(p.validTill)}</p>
+      box.innerHTML = filtered.map(p => {
+        const pJson = encodeURIComponent(JSON.stringify(p));
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold text-white">${p.name}</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">${formatDMY(p.date)} <span class="text-slate-600">→</span> ${formatDMY(p.validTill)}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="text-right">
+                <p class="text-sm font-extrabold text-emerald-400">₹${Number(p.amount).toLocaleString("en-IN")}</p>
+                <p class="text-[10px] text-slate-500">${p.plan ? p.plan + " Month" : "Paid"}</p>
+              </div>
+              <button onclick="openSlipModal(JSON.parse(decodeURIComponent('${pJson}')))" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold px-2.5 py-2 rounded-lg">🧾 Slip</button>
+            </div>
           </div>
-          <div class="text-right">
-            <p class="text-sm font-extrabold text-emerald-400">₹${Number(p.amount).toLocaleString("en-IN")}</p>
-            <p class="text-[10px] text-slate-500">${p.plan ? p.plan + " Month" : "Paid"}</p>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function openPendingModal() {
@@ -827,86 +839,163 @@
       }).join("");
     }
 
-    // DIGITAL MEMBER ID CARD WITH CAMERA PHOTO
+    // =========================================================================
+    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (WITH BODYBUILDER BACK)
+    // =========================================================================
     function openIdCard(memberId) {
       currentIdCardMemberId = memberId;
       const m = members.find(x => x.id === memberId);
       if (!m) return;
-      currentIdCardName = `${m.name.toLowerCase().replace(/\s+/g, "-")}-id-card.png`;
-      drawIdCard(m);
+      currentIdCardName = `${m.name.toLowerCase().replace(/\s+/g, "-")}-gold-id.png`;
+      drawGoldIdCard(m);
       showModal("idCardModal");
     }
 
-    function drawIdCard(m) {
+    function openSlipFromMember() {
+      const m = members.find(x => x.id === currentIdCardMemberId);
+      if (!m) return;
+      closeModal("idCardModal");
+      openSlipModal({
+        id: `MJ-${m.id.slice(-4)}`,
+        name: m.name, phone: m.phone, amount: m.fees,
+        date: m.joinDate, validTill: m.expiryDate, plan: m.plan
+      });
+    }
+
+    function drawGoldIdCard(m) {
       const st = getStatus(m.expiryDate);
       const canvas = document.getElementById("idCardCanvas");
       const ctx = canvas.getContext("2d");
+      const W = 900, H = 560;
 
-      const grad = ctx.createLinearGradient(0, 0, 720, 440);
-      grad.addColorStop(0, "#0f172a");
-      grad.addColorStop(1, "#020617");
+      // Brushed Metallic Gold Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#7c5a18");
+      grad.addColorStop(0.2, "#c89b3c");
+      grad.addColorStop(0.45, "#f3d98b");
+      grad.addColorStop(0.65, "#d4a644");
+      grad.addColorStop(0.88, "#f0d078");
+      grad.addColorStop(1, "#6d4e12");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 720, 440);
+      ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(18, 18, 684, 404);
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+      // Subtle diagonal metallic sheen lines
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(28, 28, 664, 384);
+      for (let i = -H; i < W; i += 14) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H * 0.4, H); ctx.stroke();
+      }
+      ctx.restore();
 
-      ctx.fillStyle = "#f59e0b";
-      ctx.font = "bold 32px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("MJ FITNESS CLUB", 360, 82);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText("BAYTU  •  OFFICIAL MEMBER ID CARD", 360, 108);
-
-      ctx.strokeStyle = "#334155";
+      // Double Ornamental Borders
+      ctx.strokeStyle = "#4b350b";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+      ctx.strokeStyle = "#6e4e11";
       ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
+
+      // Engraved Bodybuilder Silhouette Watermark (Right Side)
+      ctx.save();
+      ctx.translate(615, 275);
+      ctx.scale(1.15, 1.15);
+      ctx.fillStyle = "rgba(75, 53, 11, 0.20)";
+      ctx.strokeStyle = "rgba(75, 53, 11, 0.40)";
+      ctx.lineWidth = 3;
+      // Head
+      ctx.beginPath(); ctx.ellipse(0, -102, 24, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Shoulders & V-taper torso
       ctx.beginPath();
-      ctx.moveTo(60, 128);
-      ctx.lineTo(660, 128);
+      ctx.moveTo(-26, -72);
+      ctx.quadraticCurveTo(-80, -68, -110, -28);
+      ctx.quadraticCurveTo(-150, -35, -162, -98);
+      ctx.quadraticCurveTo(-142, -135, -105, -118);
+      ctx.lineTo(-102, -98);
+      ctx.quadraticCurveTo(-125, -90, -125, -62);
+      ctx.quadraticCurveTo(-88, -32, -62, -8);
+      ctx.quadraticCurveTo(-55, 65, -36, 115);
+      ctx.lineTo(0, 145);
+      ctx.lineTo(36, 115);
+      ctx.quadraticCurveTo(55, 65, 62, -8);
+      ctx.quadraticCurveTo(88, -32, 125, -62);
+      ctx.quadraticCurveTo(125, -90, 102, -98);
+      ctx.lineTo(105, -118);
+      ctx.quadraticCurveTo(142, -135, 162, -98);
+      ctx.quadraticCurveTo(150, -35, 110, -28);
+      ctx.quadraticCurveTo(80, -68, 26, -72);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Abs & chest cuts
+      ctx.strokeStyle = "rgba(243, 217, 139, 0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -58); ctx.lineTo(0, 108);
+      ctx.moveTo(-48, -22); ctx.quadraticCurveTo(-24, -8, 0, -22); ctx.quadraticCurveTo(24, -8, 48, -22);
+      ctx.moveTo(-30, 12); ctx.lineTo(30, 12);
+      ctx.moveTo(-26, 44); ctx.lineTo(26, 44);
+      ctx.moveTo(-20, 76); ctx.lineTo(20, 76);
+      ctx.stroke();
+      ctx.restore();
+
+      // Header Branding
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#3a2705";
+      ctx.font = "900 44px Georgia, serif";
+      ctx.fillText("MJ FITNESS CLUB", W / 2, 92);
+      ctx.fillStyle = "#5c3f09";
+      ctx.font = "bold 18px system-ui, sans-serif";
+      ctx.fillText("BAYTU  •  OFFICIAL GOLD MEMBER CARD", W / 2, 124);
+
+      ctx.strokeStyle = "#6e4e11";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(70, 144); ctx.lineTo(W - 70, 144); ctx.stroke();
+
+      // EMV Gold Chip (Left)
+      const cx = 68, cy = 180, cw = 96, ch = 72;
+      const chipGrad = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+      chipGrad.addColorStop(0, "#d4af37"); chipGrad.addColorStop(0.5, "#fff2b2"); chipGrad.addColorStop(1, "#9a7418");
+      ctx.fillStyle = chipGrad;
+      ctx.strokeStyle = "#4b350b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 12); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 32, cy); ctx.lineTo(cx + 32, cy + ch);
+      ctx.moveTo(cx + 64, cy); ctx.lineTo(cx + 64, cy + ch);
+      ctx.moveTo(cx, cy + 24); ctx.lineTo(cx + cw, cy + 24);
+      ctx.moveTo(cx, cy + 48); ctx.lineTo(cx + cw, cy + 48);
       ctx.stroke();
 
+      // Member Details (Embossed Dark Bronze)
       ctx.textAlign = "left";
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px system-ui, sans-serif";
-      ctx.fillText("MEMBER NAME", 60, 172);
-      ctx.fillStyle = "#f8fafc";
-      ctx.font = "bold 28px system-ui, sans-serif";
-      ctx.fillText(m.name.toUpperCase(), 60, 206);
+      ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("MEMBER NAME", 68, 294);
+      ctx.fillStyle = "#241703"; ctx.font = "900 32px system-ui, sans-serif";
+      ctx.fillText(m.name.toUpperCase(), 68, 330);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px system-ui, sans-serif";
-      ctx.fillText("PHONE", 60, 252);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(m.phone, 60, 278);
+      ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("PHONE", 68, 376);
+      ctx.fillStyle = "#241703"; ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText(`+91 ${m.phone}`, 68, 404);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px system-ui, sans-serif";
-      ctx.fillText("PLAN & FEES", 260, 252);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 20px system-ui, sans-serif";
-      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 260, 278);
+      ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("PLAN & FEES", 310, 376);
+      ctx.fillStyle = "#241703"; ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText(`${m.plan} Month (₹${m.fees})`, 310, 404);
 
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "14px system-ui, sans-serif";
-      ctx.fillText("VALIDITY", 60, 326);
-      ctx.fillStyle = "#fbbf24";
-      ctx.font = "bold 18px system-ui, sans-serif";
-      ctx.fillText(`${m.joinDate} to ${m.expiryDate}`, 60, 352);
+      ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("VALIDITY", 68, 448);
+      ctx.fillStyle = "#241703"; ctx.font = "bold 20px system-ui, sans-serif";
+      ctx.fillText(`${formatDMY(m.joinDate)} TO ${formatDMY(m.expiryDate)}`, 68, 476);
 
-      ctx.fillStyle = st.key === "expired" ? "#ef4444" : "#10b981";
-      ctx.font = "bold 18px system-ui, sans-serif";
-      ctx.fillText(st.key === "expired" ? "● EXPIRED" : "● ACTIVE MEMBER", 60, 386);
+      ctx.fillStyle = st.key === "expired" ? "#991b1b" : "#065f46";
+      ctx.font = "900 20px system-ui, sans-serif";
+      ctx.fillText(st.key === "expired" ? "● STATUS: EXPIRED" : "● STATUS: ACTIVE MEMBER", 68, 512);
 
-      const px = 490, py = 158, pw = 160, ph = 195;
-      ctx.fillStyle = "#1e293b";
+      // Photo Box (Center-Left / Above Details)
+      const px = 288, py = 165, pw = 135, ph = 158;
+      ctx.fillStyle = "#2b1f09";
       ctx.fillRect(px, py, pw, ph);
-      ctx.strokeStyle = "#f59e0b";
+      ctx.strokeStyle = "#4b350b";
       ctx.lineWidth = 4;
       ctx.strokeRect(px, py, pw, ph);
 
@@ -917,13 +1006,22 @@
         };
         img.src = m.photo;
       } else {
-        ctx.fillStyle = "#64748b";
-        ctx.font = "bold 16px system-ui, sans-serif";
+        ctx.fillStyle = "#f3d98b";
+        ctx.font = "bold 15px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("NO PHOTO", px + pw / 2, py + ph / 2);
         ctx.font = "12px system-ui, sans-serif";
-        ctx.fillText("Tap 📷 Photo", px + pw / 2, py + ph / 2 + 22);
+        ctx.fillText("Tap 📷 Photo", px + pw / 2, py + ph / 2 + 20);
       }
+
+      // Signature line (Bottom Right)
+      ctx.textAlign = "center";
+      ctx.strokeStyle = "#4b350b";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(640, 488); ctx.lineTo(830, 488); ctx.stroke();
+      ctx.fillStyle = "#4b350b";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.fillText("OWNER SIGNATURE", 735, 510);
     }
 
     function handleIdPhotoSelect(event) {
@@ -938,15 +1036,13 @@
           let w = img.width, h = img.height;
           if (w > h) { if (w > maxSize) { h *= maxSize / w; w = maxSize; } }
           else { if (h > maxSize) { w *= maxSize / h; h = maxSize; } }
-          tempCanvas.width = w;
-          tempCanvas.height = h;
+          tempCanvas.width = w; tempCanvas.height = h;
           tempCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
           const dataUrl = tempCanvas.toDataURL("image/jpeg", 0.72);
-
           const m = members.find(x => x.id === currentIdCardMemberId);
           if (!m) return;
           m.photo = dataUrl;
-          drawIdCard(m);
+          drawGoldIdCard(m);
           await saveMemberToCloud(m);
           event.target.value = "";
         };
@@ -963,6 +1059,115 @@
       a.click();
     }
 
+    // =========================================================================
+    // DARK & GOLD PHOTO PAYMENT RECEIPT SLIP
+    // =========================================================================
+    function openSlipModal(p) {
+      currentSlipName = `receipt-${(p.name || "member").toLowerCase().replace(/\s+/g, "-")}-${p.date || getToday()}.png`;
+      drawPaymentSlip(p);
+      const phone = p.phone || "";
+      const receiptNo = `#MJ-${(p.id || "001").slice(-4).toUpperCase()}`;
+      const msg = `*${GYM_NAME}* 💪\n*PAYMENT RECEIPT (${receiptNo})*\n────────────────\nName: *${p.name}*\nPlan: *${p.plan || 1} Month*\nAmount Paid: *₹${Number(p.amount).toLocaleString("en-IN")}*\nPaid Date: *${formatDMY(p.date)}*\nValid Till: *${formatDMY(p.validTill)}*\nStatus: *PAID ✓*\n────────────────\nDhanyawad! Stay Fit 🔥`;
+      const waBtn = document.getElementById("slipWaBtn");
+      waBtn.href = phone ? `https://wa.me/91${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      showModal("slipModal");
+    }
+
+    function drawPaymentSlip(p) {
+      const canvas = document.getElementById("slipCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 760, H = 720;
+
+      // Dark Luxury Background
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#1c1911");
+      grad.addColorStop(1, "#0f0d09");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Gold Ornamental Border
+      ctx.strokeStyle = "#d4a644";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(22, 22, W - 44, H - 44);
+      ctx.strokeStyle = "rgba(212, 166, 68, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(34, 34, W - 68, H - 68);
+
+      // Header
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f0d078";
+      ctx.font = "900 38px Georgia, serif";
+      ctx.fillText("MJ FITNESS CLUB", W / 2, 100);
+      ctx.fillStyle = "#d4a644";
+      ctx.font = "bold 16px system-ui, sans-serif";
+      ctx.fillText("BAYTU", W / 2, 128);
+
+      ctx.strokeStyle = "rgba(212, 166, 68, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(80, 150); ctx.lineTo(W - 80, 150); ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.fillText("PAYMENT RECEIPT / SLIP", W / 2, 192);
+
+      // Details Table
+      const rows = [
+        ["RECEIPT NO", `#MJ-${(p.id || "001").slice(-4).toUpperCase()}`],
+        ["PAID DATE", formatDMY(p.date)],
+        ["MEMBER NAME", (p.name || "").toUpperCase()],
+        ["PHONE", p.phone ? `+91 ${p.phone}` : "—"],
+        ["PLAN", `${p.plan || 1} MONTH`],
+        ["AMOUNT PAID", `₹${Number(p.amount).toLocaleString("en-IN")}`],
+        ["VALID UNTIL", formatDMY(p.validTill)]
+      ];
+
+      let y = 256;
+      rows.forEach(([label, val]) => {
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#d4a644";
+        ctx.font = "bold 18px system-ui, sans-serif";
+        ctx.fillText(`${label}:`, 85, y);
+
+        ctx.fillStyle = label === "AMOUNT PAID" ? "#34d399" : "#f8fafc";
+        ctx.font = label === "AMOUNT PAID" ? "900 26px system-ui, sans-serif" : "bold 22px system-ui, sans-serif";
+        ctx.fillText(val, 290, y);
+
+        ctx.strokeStyle = "rgba(212, 166, 68, 0.18)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(85, y + 18); ctx.lineTo(W - 85, y + 18); ctx.stroke();
+        y += 56;
+      });
+
+      // Emerald PAID ✓ Stamp
+      ctx.save();
+      ctx.translate(580, 505);
+      ctx.rotate(-0.22);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 74, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#10b981";
+      ctx.font = "900 30px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PAID ✓", 0, 10);
+      ctx.restore();
+
+      // Footer
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d4a644";
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.fillText("THANK YOU FOR YOUR PAYMENT • STAY FIT • MJ FITNESS BAYTU", W / 2, 655);
+    }
+
+    function downloadSlip() {
+      const canvas = document.getElementById("slipCanvas");
+      const a = document.createElement("a");
+      a.download = currentSlipName;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    }
+
     // MONTHLY REPORTS LOGIC
     function changeReportMonth(delta) {
       reportMonth += delta;
@@ -973,11 +1178,9 @@
 
     function getMonthlyStats(memberId, year, month) {
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const today = new Date(); today.setHours(0, 0, 0, 0);
       let present = 0, absent = 0;
-      const rows = [];
-      const pDates = [], aDates = [];
+      const rows = [], pDates = [], aDates = [];
 
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(year, month, d);
@@ -1165,8 +1368,7 @@
       const existing = members.find(m => m.id === id);
       const expiryDate = addMonths(joinDate, plan);
       const memberObj = {
-        id, name, phone, plan, fees, joinDate,
-        expiryDate,
+        id, name, phone, plan, fees, joinDate, expiryDate,
         photo: existing && existing.photo ? existing.photo : ""
       };
       const idx = members.findIndex(m => m.id === id);
@@ -1176,7 +1378,13 @@
       closeModal("memberModal");
       renderMembers(); renderAttendance(); renderReports();
       await saveMemberToCloud(memberObj);
-      if (isNew) await savePaymentToCloud(memberObj, joinDate, expiryDate);
+      if (isNew) {
+        await savePaymentToCloud(memberObj, joinDate, expiryDate);
+        openSlipModal({
+          id: `${id}_${joinDate}`, name, phone, amount: fees,
+          date: joinDate, validTill: expiryDate, plan
+        });
+      }
     }
 
     function editMember(id) {
@@ -1200,6 +1408,10 @@
       await saveMemberToCloud(m);
       await savePaymentToCloud(m, today, m.expiryDate);
       renderMembers();
+      openSlipModal({
+        id: `${m.id}_${today}`, name: m.name, phone: m.phone,
+        amount: m.fees, date: today, validTill: m.expiryDate, plan: m.plan
+      });
     }
 
     async function deleteMember(id) {
