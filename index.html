@@ -191,12 +191,12 @@
     </nav>
   </div>
 
-  <!-- COLLECTED FEES HISTORY MODAL -->
+  <!-- COLLECTED FEES HISTORY MODAL (WITH SLIP BUTTON) -->
   <div id="collectedModal" class="fixed inset-0 z-50 bg-black/80 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="card w-full max-w-md rounded-t-2xl sm:rounded-2xl p-5 flex flex-col max-h-[85vh] space-y-3">
       <div class="flex justify-between items-start pb-2.5 border-b border-slate-800">
         <div>
-          <h2 class="text-base font-extrabold text-emerald-400">Collected Fees Details</h2>
+          <h2 class="text-base font-extrabold text-emerald-400">Collected Fees & Receipts</h2>
           <p id="cmSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
         <button onclick="closeModal('collectedModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
@@ -242,7 +242,7 @@
       <input id="idPhotoInput" type="file" accept="image/*" capture="user" class="hidden" onchange="handleIdPhotoSelect(event)" />
       <div class="grid grid-cols-3 gap-2">
         <button onclick="document.getElementById('idPhotoInput').click()" class="bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold py-2.5 rounded-xl text-[11px]">📷 Photo</button>
-        <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-[11px]">⬇️ Download</button>
+        <button onclick="downloadIdCard()" class="btn-gold font-extrabold py-2.5 rounded-xl text-[11px]">📤 Save/Share</button>
         <button onclick="openSlipFromMember()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-[11px]">🧾 Slip</button>
       </div>
     </div>
@@ -257,9 +257,18 @@
       </div>
       <canvas id="slipCanvas" width="760" height="720" class="w-full rounded-xl shadow-2xl border border-amber-500/40"></canvas>
       <div class="grid grid-cols-2 gap-2">
-        <button onclick="downloadSlip()" class="btn-gold font-extrabold py-2.5 rounded-xl text-xs">⬇️ Download Slip</button>
+        <button onclick="downloadSlip()" class="btn-gold font-extrabold py-2.5 rounded-xl text-xs">📤 Save / Share</button>
         <a id="slipWaBtn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs text-center flex items-center justify-center">📲 Send WhatsApp</a>
       </div>
+    </div>
+  </div>
+
+  <!-- LONG-PRESS IMAGE PREVIEW FALLBACK (FOR APK) -->
+  <div id="imgPreviewModal" class="fixed inset-0 z-50 bg-black/95 hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm space-y-3 text-center">
+      <p class="text-xs text-amber-400 font-bold">Image par long-press karke Save / Share karein</p>
+      <img id="previewImgTag" src="" alt="Preview" class="w-full rounded-xl border border-amber-500/40 shadow-2xl" />
+      <button onclick="closeModal('imgPreviewModal')" class="bg-slate-800 text-white font-bold py-2.5 px-6 rounded-xl text-xs">Close</button>
     </div>
   </div>
 
@@ -406,9 +415,9 @@
     let reportMonth = new Date().getMonth();
     let feeYear = new Date().getFullYear();
     let feeMonth = new Date().getMonth();
-    let currentIdCardName = "member-card";
+    let currentIdCardName = "member-card.png";
     let currentIdCardMemberId = null;
-    let currentSlipName = "payment-slip";
+    let currentSlipName = "payment-slip.png";
     const isCheckinMode = new URLSearchParams(window.location.search).get("checkin") === "1";
 
     function getToday() {
@@ -840,7 +849,35 @@
     }
 
     // =========================================================================
-    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (WITH BODYBUILDER BACK)
+    // APK-SAFE CANVAS SAVE / SHARE (NO CRASH)
+    // =========================================================================
+    async function saveCanvasImage(canvasId, fileName) {
+      const canvas = document.getElementById(canvasId);
+      try {
+        canvas.toBlob(async (blob) => {
+          if (!blob) {
+            document.getElementById("previewImgTag").src = canvas.toDataURL("image/png");
+            showModal("imgPreviewModal");
+            return;
+          }
+          const file = new File([blob], fileName, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: fileName });
+              return;
+            } catch (e) {}
+          }
+          document.getElementById("previewImgTag").src = canvas.toDataURL("image/png");
+          showModal("imgPreviewModal");
+        }, "image/png");
+      } catch (err) {
+        document.getElementById("previewImgTag").src = canvas.toDataURL("image/png");
+        showModal("imgPreviewModal");
+      }
+    }
+
+    // =========================================================================
+    // METALLIC GOLD AMERICAN EXPRESS-STYLE ID CARD (USES REAL logo.png)
     // =========================================================================
     function openIdCard(memberId) {
       currentIdCardMemberId = memberId;
@@ -862,80 +899,8 @@
       });
     }
 
-    function drawGoldIdCard(m) {
+    function drawGoldCardContent(ctx, m, W, H) {
       const st = getStatus(m.expiryDate);
-      const canvas = document.getElementById("idCardCanvas");
-      const ctx = canvas.getContext("2d");
-      const W = 900, H = 560;
-
-      // Brushed Metallic Gold Gradient
-      const grad = ctx.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, "#7c5a18");
-      grad.addColorStop(0.2, "#c89b3c");
-      grad.addColorStop(0.45, "#f3d98b");
-      grad.addColorStop(0.65, "#d4a644");
-      grad.addColorStop(0.88, "#f0d078");
-      grad.addColorStop(1, "#6d4e12");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle diagonal metallic sheen lines
-      ctx.save();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
-      ctx.lineWidth = 2;
-      for (let i = -H; i < W; i += 14) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H * 0.4, H); ctx.stroke();
-      }
-      ctx.restore();
-
-      // Double Ornamental Borders
-      ctx.strokeStyle = "#4b350b";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(18, 18, W - 36, H - 36);
-      ctx.strokeStyle = "#6e4e11";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(30, 30, W - 60, H - 60);
-
-      // Engraved Bodybuilder Silhouette Watermark (Right Side)
-      ctx.save();
-      ctx.translate(615, 275);
-      ctx.scale(1.15, 1.15);
-      ctx.fillStyle = "rgba(75, 53, 11, 0.20)";
-      ctx.strokeStyle = "rgba(75, 53, 11, 0.40)";
-      ctx.lineWidth = 3;
-      // Head
-      ctx.beginPath(); ctx.ellipse(0, -102, 24, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Shoulders & V-taper torso
-      ctx.beginPath();
-      ctx.moveTo(-26, -72);
-      ctx.quadraticCurveTo(-80, -68, -110, -28);
-      ctx.quadraticCurveTo(-150, -35, -162, -98);
-      ctx.quadraticCurveTo(-142, -135, -105, -118);
-      ctx.lineTo(-102, -98);
-      ctx.quadraticCurveTo(-125, -90, -125, -62);
-      ctx.quadraticCurveTo(-88, -32, -62, -8);
-      ctx.quadraticCurveTo(-55, 65, -36, 115);
-      ctx.lineTo(0, 145);
-      ctx.lineTo(36, 115);
-      ctx.quadraticCurveTo(55, 65, 62, -8);
-      ctx.quadraticCurveTo(88, -32, 125, -62);
-      ctx.quadraticCurveTo(125, -90, 102, -98);
-      ctx.lineTo(105, -118);
-      ctx.quadraticCurveTo(142, -135, 162, -98);
-      ctx.quadraticCurveTo(150, -35, 110, -28);
-      ctx.quadraticCurveTo(80, -68, 26, -72);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      // Abs & chest cuts
-      ctx.strokeStyle = "rgba(243, 217, 139, 0.55)";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(0, -58); ctx.lineTo(0, 108);
-      ctx.moveTo(-48, -22); ctx.quadraticCurveTo(-24, -8, 0, -22); ctx.quadraticCurveTo(24, -8, 48, -22);
-      ctx.moveTo(-30, 12); ctx.lineTo(30, 12);
-      ctx.moveTo(-26, 44); ctx.lineTo(26, 44);
-      ctx.moveTo(-20, 76); ctx.lineTo(20, 76);
-      ctx.stroke();
-      ctx.restore();
 
       // Header Branding
       ctx.textAlign = "center";
@@ -965,7 +930,7 @@
       ctx.moveTo(cx, cy + 48); ctx.lineTo(cx + cw, cy + 48);
       ctx.stroke();
 
-      // Member Details (Embossed Dark Bronze)
+      // Member Details
       ctx.textAlign = "left";
       ctx.fillStyle = "#5c3f09"; ctx.font = "bold 14px system-ui, sans-serif";
       ctx.fillText("MEMBER NAME", 68, 294);
@@ -991,7 +956,7 @@
       ctx.font = "900 20px system-ui, sans-serif";
       ctx.fillText(st.key === "expired" ? "● STATUS: EXPIRED" : "● STATUS: ACTIVE MEMBER", 68, 512);
 
-      // Photo Box (Center-Left / Above Details)
+      // Photo Box
       const px = 288, py = 165, pw = 135, ph = 158;
       ctx.fillStyle = "#2b1f09";
       ctx.fillRect(px, py, pw, ph);
@@ -1001,9 +966,7 @@
 
       if (m.photo) {
         const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, px + 2, py + 2, pw - 4, ph - 4);
-        };
+        img.onload = () => { ctx.drawImage(img, px + 2, py + 2, pw - 4, ph - 4); };
         img.src = m.photo;
       } else {
         ctx.fillStyle = "#f3d98b";
@@ -1014,7 +977,7 @@
         ctx.fillText("Tap 📷 Photo", px + pw / 2, py + ph / 2 + 20);
       }
 
-      // Signature line (Bottom Right)
+      // Signature line
       ctx.textAlign = "center";
       ctx.strokeStyle = "#4b350b";
       ctx.lineWidth = 2;
@@ -1022,6 +985,52 @@
       ctx.fillStyle = "#4b350b";
       ctx.font = "bold 13px system-ui, sans-serif";
       ctx.fillText("OWNER SIGNATURE", 735, 510);
+    }
+
+    function drawGoldIdCard(m) {
+      const canvas = document.getElementById("idCardCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 900, H = 560;
+
+      // Brushed Metallic Gold Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, "#7c5a18");
+      grad.addColorStop(0.2, "#c89b3c");
+      grad.addColorStop(0.45, "#f3d98b");
+      grad.addColorStop(0.65, "#d4a644");
+      grad.addColorStop(0.88, "#f0d078");
+      grad.addColorStop(1, "#6d4e12");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 2;
+      for (let i = -H; i < W; i += 14) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H * 0.4, H); ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = "#4b350b";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(18, 18, W - 36, H - 36);
+      ctx.strokeStyle = "#6e4e11";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
+
+      // Real logo.png Watermark (Right Side)
+      const logoImg = new Image();
+      logoImg.onload = () => {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        ctx.drawImage(logoImg, 470, 145, 360, 340);
+        ctx.restore();
+        drawGoldCardContent(ctx, m, W, H);
+      };
+      logoImg.onerror = () => {
+        drawGoldCardContent(ctx, m, W, H);
+      };
+      logoImg.src = "logo.png";
     }
 
     function handleIdPhotoSelect(event) {
@@ -1051,13 +1060,7 @@
       reader.readAsDataURL(file);
     }
 
-    function downloadIdCard() {
-      const canvas = document.getElementById("idCardCanvas");
-      const a = document.createElement("a");
-      a.download = currentIdCardName;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-    }
+    function downloadIdCard() { saveCanvasImage("idCardCanvas", currentIdCardName); }
 
     // =========================================================================
     // DARK & GOLD PHOTO PAYMENT RECEIPT SLIP
@@ -1078,14 +1081,12 @@
       const ctx = canvas.getContext("2d");
       const W = 760, H = 720;
 
-      // Dark Luxury Background
       const grad = ctx.createLinearGradient(0, 0, W, H);
       grad.addColorStop(0, "#1c1911");
       grad.addColorStop(1, "#0f0d09");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
-      // Gold Ornamental Border
       ctx.strokeStyle = "#d4a644";
       ctx.lineWidth = 6;
       ctx.strokeRect(22, 22, W - 44, H - 44);
@@ -1093,7 +1094,6 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(34, 34, W - 68, H - 68);
 
-      // Header
       ctx.textAlign = "center";
       ctx.fillStyle = "#f0d078";
       ctx.font = "900 38px Georgia, serif";
@@ -1110,7 +1110,6 @@
       ctx.font = "bold 22px system-ui, sans-serif";
       ctx.fillText("PAYMENT RECEIPT / SLIP", W / 2, 192);
 
-      // Details Table
       const rows = [
         ["RECEIPT NO", `#MJ-${(p.id || "001").slice(-4).toUpperCase()}`],
         ["PAID DATE", formatDMY(p.date)],
@@ -1138,7 +1137,6 @@
         y += 56;
       });
 
-      // Emerald PAID ✓ Stamp
       ctx.save();
       ctx.translate(580, 505);
       ctx.rotate(-0.22);
@@ -1153,20 +1151,13 @@
       ctx.fillText("PAID ✓", 0, 10);
       ctx.restore();
 
-      // Footer
       ctx.textAlign = "center";
       ctx.fillStyle = "#d4a644";
       ctx.font = "bold 14px system-ui, sans-serif";
       ctx.fillText("THANK YOU FOR YOUR PAYMENT • STAY FIT • MJ FITNESS BAYTU", W / 2, 655);
     }
 
-    function downloadSlip() {
-      const canvas = document.getElementById("slipCanvas");
-      const a = document.createElement("a");
-      a.download = currentSlipName;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-    }
+    function downloadSlip() { saveCanvasImage("slipCanvas", currentSlipName); }
 
     // MONTHLY REPORTS LOGIC
     function changeReportMonth(delta) {
